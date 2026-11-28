@@ -74,8 +74,11 @@ es infraestructura reusable; `framework/scaffolds/*` son demos copiables.
   `framework/scaffolds/<demo>/`; `composer demo:<demo>:install` copia a `app/`,
   `routes/`, `resources/views/`, `database/` y `tests/`. Si editás una demo ya
   instalada, sincronizá el scaffold o volvé a instalarla.
-- **La documentación copiada se sincroniza.** `composer docs:check` falla si una
-  copia diverge; después de tocar una vista/test copiado, corré `composer docs:sync`.
+- **La documentación copiada se regenera, no se mantiene a mano.** Los `.md` de la
+  raíz y de `docs/` declaran la ruta del archivo que copian; `composer docs:sync`
+  reescribe la copia desde el repo. No hay gate local de documentación: CI corre
+  `docs:sync` y exige el árbol limpio, así que el fallo siempre trae su arreglo.
+  Un fragmento se marca `excerpt` en el fence y queda afuera.
 - **El tutorial se documenta con capturas del resultado.** Toda sección cuyo efecto sea
   visible termina con la captura de ese efecto, tomada del estado que la sección deja. Si
   el efecto es un cambio de idioma, van las dos (es/en) desde la misma pantalla y el mismo
@@ -96,7 +99,7 @@ es infraestructura reusable; `framework/scaffolds/*` son demos copiables.
 | `lang/{es,en}.php` | Catálogo base del cromo y de la app (`clave => texto`); cada demo trae el suyo en `lang/<locale>/<demo>.php` y sólo existe instalado. |
 | `database/migrations` | Esquema (Phinx). `database/seeds` datos iniciales. Las migraciones de cada demo viven en `database/migrations/<demo>/`: es la única excepción al layout plano, para reservar la banda de versiones. |
 | `tests/` | Tests de la app y de tus entidades: contratos del framework, comportamiento HTTP y scripts. Una carpeta por entidad (`tests/<Entidad>/Http/`, `namespace Tests\<Entidad>\Http`); los tests de cada demo viajan en su scaffold. |
-| `scripts/` | `lint`, `docs-check/sync`, `phpstan`, `migrate-fresh`, `demo`, `serve`, backup. |
+| `scripts/` | `lint`, `docs-sync`, `phpstan`, `migrate-fresh`, `demo`, `serve`, backup. |
 
 ## Comandos
 
@@ -108,9 +111,8 @@ composer make:model Nombre      # esqueleto de app/Models/Nombre.php (tabla y fi
 composer test               # PHPUnit de la app base
 composer lint               # lint propio
 composer phpstan            # PHPStan nivel 5 (PHAR, sin dependencias)
-composer docs:check         # copias de docs sincronizadas
-composer docs:sync          # regenerar copias
-composer verify             # gate: lint + docs + phpstan + test + migrate:fresh
+composer docs:sync          # regenerar las copias de la documentación
+composer verify             # gate: lint + phpstan + test + migrate:fresh
 composer check:32bit        # gate manual: exit 0 solo en PHP de 32 bits
 php -S 127.0.0.1:8080 -t public   # servidor de desarrollo (no usar 0.0.0.0 en LAN)
 ```
@@ -142,7 +144,7 @@ instalalo y corré `composer test` antes de cerrar.
 4. Si agregás una ruta mutante, incluí el token CSRF (`components/form/csrf.twig`) y
    verificá el comportamiento HTMX (región, `HX-Trigger`, `HX-Push-Url`).
 5. Corré `composer verify` y, si corresponde, el demo instalado + `composer test`.
-6. Si tocaste docs copiadas, `composer docs:sync` y `composer docs:check`.
+6. Si tocaste un archivo que la documentación copia, corré `composer docs:sync`.
 
 ## Definición de "done"
 
@@ -151,7 +153,7 @@ instalalo y corré `composer test` antes de cerrar.
   404/405, validación, permisos.
 - Sin URLs externas nuevas, sin CDNs, sin pasos de build.
 - SRI actualizado si cambió un asset.
-- `composer docs:check` verde si el cambio toca documentación copiada.
+- `composer docs:sync` aplicado si el cambio toca un archivo que la documentación copia.
 - Si el cambio afecta el esquema: migración nueva (no editar una ya aplicada) y
   `composer migrate:fresh` verde.
 

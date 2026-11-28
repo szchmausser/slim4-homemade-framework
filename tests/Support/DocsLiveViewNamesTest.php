@@ -9,14 +9,15 @@ use PHPUnit\Framework\TestCase;
 /**
  * Contrato de nombres en la documentación viva.
  *
- * `DocsViewPathsTest` mira rutas retiradas; este mira el otro agujero: un
- * documento puede nombrar un archivo que ya no existe con su nombre suelto
+ * Un documento puede nombrar un archivo que ya no existe con su nombre suelto
  * (`_icon.twig`) o listar un `mkdir` con carpetas que el árbol ya no admite.
- * Ninguno de los dos rompe `docs:check`, porque no son copias declaradas.
+ * Ninguno de esos casos es una copia declarada, así que `docs:sync` no los ve:
+ * este test cubre el agujero que el generador deja.
  *
  * Se revisan README, DESIGN, AGENTS y THIRD-PARTY-NOTICES, que describen el
  * proyecto para quien lo lee, más los documentos de `docs/` que hablan del árbol
- * que este clon ya tiene.
+ * que este clon ya tiene. Sólo los que existen: un proyecto derivado puede no
+ * tener alguno, y leerlo a ciegas sería un error de PHPUnit, no una señal.
  */
 final class DocsLiveViewNamesTest extends TestCase
 {
@@ -94,7 +95,7 @@ final class DocsLiveViewNamesTest extends TestCase
             $docs[] = $archivo;
         }
 
-        return $docs;
+        return array_values(array_filter($docs, 'is_file'));
     }
 
     private static function resuelve(string $raiz, string $nombre): bool

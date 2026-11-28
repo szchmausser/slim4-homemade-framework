@@ -502,7 +502,7 @@ Después de implementar:
 - [ ] `converge` reporta `Converged`
 - [ ] `composer test` en verde
 - [ ] `vendor/bin/phinx rollback -t 0 && composer migrate` sin sorpresas
-- [ ] `composer verify` (lint + docs-check + PHPStan + suite + fresh)
+- [ ] `composer verify` (lint + PHPStan + suite + fresh)
 - [ ] Los artefactos quedaron actualizados si cambió una decisión
 
 ## 12. Troubleshooting
@@ -515,7 +515,7 @@ Después de implementar:
 | `specify: command not found` | PATH sin el binario de `uv tool` | `uv tool update-shell` o terminal nueva |
 | El agente dice que no hay plantilla | Override local roto | `pwsh .specify/scripts/powershell/resolve-template.ps1 spec-template -Json` |
 | Un comando escribe en inglés | Templates en inglés | Pedir español en el argumento o sobrescribir `.specify/templates/` |
-| `docs:check` falla al agregar docs | Cifras de tests hardcodeadas o copias de archivo desactualizadas | Ver sección 13 y `composer docs:sync` |
+| CI marca copias de docs sin commitear | Un archivo copiado cambió y no se regeneró | `composer docs:sync` y commitear |
 
 ## 13. Lo que dicen los tutoriales viejos y ya no aplica
 
@@ -548,7 +548,7 @@ Compuesto y corregido a partir de:
 - **`github.com/armandoblanco/taller-speckit`** (README, Spec Kit v0.7.0) — tomado: la argumentación de por qué especificar, el orden de gates con `clarify` y `analyze` en su lugar, la tabla de comandos con "cuándo usarlo", el patrón de preámbulo repetido en cada prompt, y la agenda por bloques de tiempo.
 - **`siemprelisto.cl/tecnologias/spec-kit/`** (capítulos 01–05) — tomado: el encuadre tradicional vs. spec-driven, cuándo **no** usar SDD, las cuatro propiedades de una buena task (atómica, verificable, ordenada, estimable), los pares malo/bueno de specs y constituciones, y la tabla de errores comunes.
 - **`github.com/github/spec-kit`** (README, `docs/`, extensión `assess`) — fuente de verdad para nombres de comandos, artefactos, veredictos, reglas del `decide` y estructura de directorios.
-- Los scripts del propio repo (`scripts/docs-check.php`, `framework/Docs/CodeBlocks.php`) — para que este documento pase `composer docs:check`.
+- Los scripts del propio repo (`scripts/docs-sync.php`, `framework/Docs/CodeBlocks.php`) — para que las copias de este documento se regeneren desde el repo.
 
 Las afirmaciones de estado (§0) y las correcciones (§13) están verificadas contra el CLI instalado,
 no copiadas de las fuentes.

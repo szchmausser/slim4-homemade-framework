@@ -9,10 +9,9 @@ namespace Framework\Docs;
  * repo salen (la línea de prosa justo encima del fence, con la ruta entre
  * backticks: "`resources/views/tasks/_list.twig`:").
  *
- * Es la pieza que hace verificable una guía que copia archivos enteros:
- * `docs:check` compara cada copia contra el archivo real y `docs:sync` la
- * reescribe. Un fence marcado con `excerpt` es un fragmento, no una copia, y queda
- * afuera del control.
+ * Es la pieza que mantiene al día una guía que copia archivos enteros:
+ * `docs:sync` reescribe cada copia desde el archivo real. Un fence marcado con
+ * `excerpt` es un fragmento, no una copia, y queda afuera.
  */
 final class CodeBlocks
 {
@@ -77,7 +76,7 @@ final class CodeBlocks
      *
      * Descarta extensiones no verificables, nombres sueltos sin `/`, rutas
      * absolutas y escapes con `..`. Una ruta inexistente NO se descarta: si la
-     * guía declara la copia de un archivo que se movió, `docs:check` tiene que
+     * guía declara la copia de un archivo que se movió, `docs:sync` tiene que
      * fallar en vez de saltear el bloque en silencio.
      */
     public static function resolvePath(string $intro, string $root): ?string
@@ -100,7 +99,7 @@ final class CodeBlocks
                 continue;
             }
             // Las rutas inexistentes NO se descartan: si un documento declara una
-            // copia de un archivo que se movió o se borró, docs:check tiene que
+            // copia de un archivo que se movió o se borró, docs:sync tiene que
             // fallar en vez de saltear el bloque en silencio.
             $found[$path] = true;
         }

@@ -6,7 +6,7 @@ Stack confirmado: Slim 4, php-di, phpdotenv, Eloquent (Capsule standalone), Phin
 >
 > Nota sobre daisyUI: se usa **as-is**, temas claro/oscuro por defecto, sin personalizar. Nada de `dark:` utilities (el tema lo gobierna `data-theme`), nada de JS de terceros, nada de variantes `is-drawer-*` (no existen en el CSS linkeado — verificado, capítulo 14).
 
-> **Las copias de archivos que hay en esta guía están verificadas, no mantenidas a mano.** Cada bloque que declara un archivo del repo (`framework/scaffolds/tasks/resources/views/pages/tasks/_list.twig`, por ejemplo) es una copia literal de ese archivo: `composer docs:check` falla si difieren y `composer docs:sync` las reescribe desde el repo. Un fragmento (un método suelto, tres líneas de un array) se marca `excerpt` en el info string y queda fuera del control. El motivo es medido: la primera vez que se comparó, **27 de 56 copias estaban viejas** (una vista tenía tres features de atraso).
+> **Las copias de archivos que hay en esta guía se regeneran, no se mantienen a mano.** Cada bloque que declara un archivo del repo (`framework/scaffolds/tasks/resources/views/pages/tasks/_list.twig`, por ejemplo) es una copia literal de ese archivo: `composer docs:sync` la reescribe desde el repo y CI exige que la copia commiteada coincida. Un fragmento (un método suelto, tres líneas de un array) se marca `excerpt` en el info string y queda fuera del control. El motivo es medido: la primera vez que se comparó, **27 de 56 copias estaban viejas** (una vista tenía tres features de atraso).
 
 ## Índice
 1. Preparar Termux
@@ -343,7 +343,6 @@ composer require --dev phpunit/phpunit
         "db:backup": "php scripts/db-backup.php",
         "test": "phpunit",
         "lint": "@php scripts/lint.php",
-        "docs:check": "@php scripts/docs-check.php",
         "docs:sync": "@php scripts/docs-sync.php",
         "phpstan": "@php scripts/phpstan.php",
         "migrate:fresh": "@php scripts/migrate-fresh.php",
@@ -357,7 +356,6 @@ composer require --dev phpunit/phpunit
         "demo:notes:remove": "@php scripts/demo.php remove notes",
         "verify": [
             "@lint",
-            "@docs:check",
             "@phpstan",
             "@test",
             "@migrate:fresh"
@@ -8588,10 +8586,9 @@ composer show respect/validation | head -2
 composer test
 # esperado: OK (la cifra la imprime este comando)
 
-# 2b. Las copias de archivos de esta guía coinciden con el repo (intro)
-composer docs:check
-# esperado: Docs OK (... N copias de archivo verificadas)
-# si falla: composer docs:sync y vuelve a mirar el diff
+# 2b. Las copias de archivos de esta guía están al día con el repo (intro)
+composer docs:sync
+# esperado: "nada que sincronizar"; si reescribió algo, commitealo
 
 # 3. El 404 tiene que seguir siendo 404, con sus headers (caps. 7 y 7.2)
 php -S 127.0.0.1:8080 -t public &
@@ -8758,7 +8755,7 @@ Para que el cruce `git ls-files` vs. esta guía cierre sin fantasmas, esto es lo
 | `app/Support/README.md` | Nota de capa: `app/Support/` es para helpers propios de la app; el framework vive en `framework/`. Se lee, no se programa. |
 | `.phpunit.cache/` | Cache local de PHPUnit. |
 | `docs/guia-stack-php-termux.md` | Esta guía. Se lee, no se programa. |
-| `framework/Docs/CodeBlocks.php`, `scripts/docs-check.php` (parte nueva), `scripts/docs-sync.php`, `tests/Support/CodeBlocksTest.php` | El candado anti-pudrición de esta misma guía: parsean los fences, comparan cada copia contra el repo y las reescriben. No se replican porque son la herramienta que verifica este documento, no parte del framework (intro, y `composer docs:check`). |
+| `framework/Docs/CodeBlocks.php`, `scripts/docs-sync.php`, `tests/Support/CodeBlocksTest.php` | El generador de copias de esta misma guía: parsea los fences y reescribe cada copia declarada desde el repo. No se replica porque es la herramienta que mantiene este documento, no parte del framework (intro). |
 
 > Todo lo demás (`app/Models/User.php`, `framework/Auth/RememberToken.php`, `framework/Auth/Auth.php`, `RememberMe.php`, `CsrfTokens.php`, los dos middlewares de auth, `AuthController.php`, `resources/views/pages/auth/login.twig`, `tests/Http/AuthTest.php`, las cinco migraciones base —`001` a `005`—) tiene capítulo con código copiable: caps. 7.3, 8.1, 9.2, 10, 11.1, 15.2 y 20.9. El cruce del cap. 22.3 los cubre.
 

@@ -67,7 +67,6 @@
         "db:backup": "php scripts/db-backup.php",
         "test": "phpunit",
         "lint": "@php scripts/lint.php",
-        "docs:check": "@php scripts/docs-check.php",
         "docs:sync": "@php scripts/docs-sync.php",
         "phpstan": "@php scripts/phpstan.php",
         "migrate:fresh": "@php scripts/migrate-fresh.php",
@@ -81,7 +80,6 @@
         "demo:notes:remove": "@php scripts/demo.php remove notes",
         "verify": [
             "@lint",
-            "@docs:check",
             "@phpstan",
             "@test",
             "@migrate:fresh"

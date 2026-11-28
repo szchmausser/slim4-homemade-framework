@@ -53,10 +53,9 @@ composer test               # suite completa (el conteo lo imprime el comando)
 | `vendor/bin/phinx seed:run -s NombreSeed` | Un seed puntual |
 | `composer db:backup` | Backup consistente (`.sqlite`) en `storage/backups/`, retención `KEEP` |
 | `composer test` | Suite completa |
-| `composer verify` | Lint + docs-check + PHPStan + suite + migración fresh sobre DB temporal |
+| `composer verify` | Lint + PHPStan + suite + migración fresh sobre DB temporal |
 | `composer lint` | `php -l` sobre `app/`, `framework/` y `tests/` |
-| `composer docs:check` | Falla si reaparecen cifras hardcodeadas o claims de CDN/64-bit, o si una copia de archivo de la guía no coincide con el repo |
-| `composer docs:sync` | Reescribe las copias de archivos de la guía desde el repo (`docs-check` es el que verifica) |
+| `composer docs:sync` | Regenera las copias de archivos de la guía desde el repo; CI exige que la copia commiteada coincida |
 | `composer phpstan` | Análisis estático nivel 5 (phar dev-only; se cachea en `storage/cache/`) |
 | `composer migrate:fresh` | Todas las migraciones sobre una SQLite temporal |
 | `composer demo:tasks:install` | Copia `framework/scaffolds/tasks/` a `app/Models/Task.php`, `app/Http/Controllers/TaskController.php`, rutas, vistas, migraciones, seeds y tests; migra y siembra 100 tareas |
@@ -70,9 +69,9 @@ composer test               # suite completa (el conteo lo imprime el comando)
 | `composer check:termux` | Imprime si el PHP es de 32 o 64 bits |
 | `composer check:32bit` | Sale 0 solo si `PHP_INT_SIZE === 4`; gate manual en Termux |
 
-Los comandos propios (`verify`, `lint`, `docs:check`, `docs:sync`, `db:backup`, `demo:*`, `install:termux`, `check:termux`) son la capa de operación del esqueleto, no paquetes del runtime.
+Los comandos propios (`verify`, `lint`, `docs:sync`, `db:backup`, `demo:*`, `install:termux`, `check:termux`) son la capa de operación del esqueleto, no paquetes del runtime.
 
-`composer verify` incluye PHPStan y docs-check. El phar dev-only (~30 MB) se descarga una vez en `storage/cache/`; para trabajar offline: `PHPSTAN_PHAR=/ruta/al/phpstan.phar composer phpstan`.
+`composer verify` incluye PHPStan. El phar dev-only (~30 MB) se descarga una vez en `storage/cache/`; para trabajar offline: `PHPSTAN_PHAR=/ruta/al/phpstan.phar composer phpstan`.
 
 Los flags del demo se pasan después de `--`: `composer demo:tasks:install -- --force` reinstala, y `composer demo:tasks:remove -- --no-db` borra solo archivos (deja la DB). Los mismos flags aplican a `demo:contacts:install` / `demo:contacts:remove`.
 
@@ -80,7 +79,7 @@ El demo de contactos usa **Tabulator 6.7.1** vendorizado con SRI. Es una isla de
 
 `respect/validation` queda en la línea 2.5: la 3.x exige PHP >= 8.5 y cambia la API (`Validator` como interfaz). Actualizarla obligaría a subir el piso del proyecto y reescribir la capa de validación.
 
-La guía copia archivos enteros del repo. Esas copias **no se editan a mano**: `composer docs:check` compara cada bloque que declara un archivo contra el archivo real y falla si difieren; `composer docs:sync` las reescribe. Un fragmento se marca `excerpt` en el fence y queda afuera del control. Si cambias una vista o un test que la guía copia, ejecuta `composer docs:sync` antes de cerrar el cambio.
+La guía copia archivos enteros del repo. Esas copias **no se editan a mano**: `composer docs:sync` las regenera desde el archivo real. No hay gate local de documentación — CI corre `composer docs:sync` y exige que el árbol quede limpio, así que si el diff muestra una copia reescrita se commitea. Un fragmento se marca `excerpt` en el fence y queda afuera. Si cambias una vista o un test que la guía copia, ejecuta `composer docs:sync` antes de cerrar el cambio.
 
 ### El servidor va directo, no por Composer
 

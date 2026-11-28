@@ -35,6 +35,35 @@ jobs:
       - name: Verify
         run: composer verify
 
+  docs:
+    name: Docs copies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, sqlite3, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      # El gate de documentación vive acá y no en `composer verify`: regenera y
+      # después exige el árbol limpio, así que el fallo siempre trae su arreglo
+      # (`composer docs:sync`) y nunca aparece en el ciclo local de un cambio.
+      - name: Sync docs copies
+        run: composer docs:sync
+
+      - name: Assert copies are committed
+        run: git diff --exit-code -- '*.md'
+
   demo-round-trip:
     name: Demo round-trip (${{ matrix.demo }})
     runs-on: ubuntu-latest

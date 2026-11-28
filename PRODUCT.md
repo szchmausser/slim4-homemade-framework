@@ -23,7 +23,7 @@ Un esqueleto PHP server-rendered que corre en Termux ARM 32-bit sin toolchain de
 - Entorno primario: Termux ARM 32-bit, offline; también se trabaja en 64-bit con el mismo lock.
 - El clon se instala con Composer 2, se migra con Phinx y se sirve con `php -S ... -t public`; `composer serve` no es el servidor.
 - Los demos se instalan con `composer demo:tasks:install` (tareas) o `composer demo:contacts:install` (contactos + Tabulator) y se quitan con sus comandos `remove`; `demo:install` / `demo:remove` quedan como alias de tareas. La base clonada parte sin demos.
-- `composer verify` es el gate: lint + docs-check + PHPStan nivel 5 + suite + migración fresh en SQLite temporal.
+- `composer verify` es el gate: lint + PHPStan nivel 5 + suite + migración fresh en SQLite temporal.
 - No hay paso de build: el CSS de utilidades lo compila el browser build de Tailwind; los assets están vendorizados con SRI.
 
 ### Superficies
@@ -43,7 +43,7 @@ Un esqueleto PHP server-rendered que corre en Termux ARM 32-bit sin toolchain de
 - `app/` es del dominio del usuario; `framework/` contiene la infraestructura reusable (`Auth`, `Http`, `Validation`, `Docs`) con namespace `Framework\`; `framework/scaffolds/tasks/` queda fuera del autoload hasta instalarse.
 - Assets vendorizados con SRI; sin CDN en runtime y sin build de CSS.
 - Fuera de alcance: registro público, reseteo por email, JWT/OAuth, roles, compilación nativa, un framework PHP distinto de Slim 4 y cualquier función que exija un paso de compilación.
-- `composer docs:check` falla si las copias de archivos dentro de la guía divergen del repo; al cambiar una vista o un test hay que correr `composer docs:sync`.
+- Las copias de archivos dentro de la guía se regeneran con `composer docs:sync`; CI exige que la copia commiteada coincida con el repo.
 
 ## Brand Commitments
 

@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * El parser que sostiene el candado de la guía. Si esto se rompe en silencio,
- * `docs:check` deja de verificar las copias y la guía vuelve a podrirse sin
+ * `docs:sync` deja de regenerar las copias y la guía vuelve a podrirse sin
  * que nadie se entere: por eso el parser tiene tests propios.
  */
 final class CodeBlocksTest extends TestCase
@@ -117,7 +117,7 @@ final class CodeBlocksTest extends TestCase
         file_put_contents($this->dir . '/app/Notas.md', "# x\n");
 
         self::assertNull(CodeBlocks::resolvePath('`app/Notas.md`:', $this->dir), 'Un .md no se verifica como copia.');
-        // Una ruta declarada que no existe ya no se descarta: docs:check falla.
+        // Una ruta declarada que no existe ya no se descarta: docs:sync falla.
         self::assertSame('app/Fantasma.php', CodeBlocks::resolvePath('`app/Fantasma.php`:', $this->dir));
         self::assertNull(CodeBlocks::resolvePath('sin rutas aquí', $this->dir));
     }

@@ -21,7 +21,7 @@ composer test
 composer verify
 ```
 
-Debe quedar verde: lint, docs-check, PHPStan, PHPUnit y `migrate:fresh`. En
+Debe quedar verde: lint, PHPStan, PHPUnit y `migrate:fresh`. En
 Termux ARM 32-bit, sumá:
 
 ```bash
@@ -43,7 +43,7 @@ composer demo:contacts:remove
 - URLs con `url()` en Twig o `Url::path()` en PHP; nunca literales raíz-absolutos.
 - Un archivo de rutas por entidad; no edites `bootstrap/app.php` para registrarla.
 - Migraciones secuenciales; no edites una migración ya publicada.
-- Si copiás un archivo a la guía, corré `composer docs:sync` y `composer docs:check`.
+- Si copiás un archivo a la guía, corré `composer docs:sync`: CI exige que la copia quede commiteada.
 - Si agregás una vista/test copiado por la guía, actualizá la copia correspondiente.
 
 ## Estilo

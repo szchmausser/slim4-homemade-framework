@@ -5,6 +5,15 @@ Versionado semántico mientras el proyecto esté en `0.x`.
 
 ## [Unreleased]
 
+### Cambiado
+
+- La documentación copiada se **regenera** en vez de compararse: `composer docs:check`
+  desaparece, `composer docs:sync` pasa a ser el generador y recorre también los `.md`
+  de la raíz. El gate se muda a CI (`docs:sync` + `git diff --exit-code -- '*.md'`),
+  así que un fallo siempre trae su arreglo y no interrumpe el ciclo local.
+- Se retiran los tests que ataban la suite a este repo: `DocsViewPathsTest` (patrones
+  de renombrados propios) y `TutorialEntityTest` (identificadores del tutorial).
+
 ### Incluido
 
 - `components/ui/button.twig` acepta `icon_position: 'end'`; `components/form/field.twig` acepta
