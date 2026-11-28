@@ -7763,6 +7763,30 @@ final class AuthTest extends HttpTestCase
         self::assertSame($user->id, $_SESSION['user_id'] ?? null);
     }
 
+    /**
+     * Un POST /login sin token válido no autentica: el Guard corta antes del
+     * controlador. Las credenciales del caso son correctas a propósito, así que
+     * lo único que impide entrar es el token.
+     */
+    public function test_login_con_csrf_invalido_no_autentica(): void
+    {
+        $this->createUser();
+        $token = self::token('/login');
+
+        $response = self::app()->handle(
+            self::request('POST', '/login', [
+                'email'      => 'yo@ejemplo.com',
+                'password'   => 'secreto123',
+                'csrf_name'  => $token['csrf_name'],
+                'csrf_value' => 'token-invalido',
+            ])
+        );
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('/login', $response->getHeaderLine('Location'));
+        self::assertArrayNotHasKey('user_id', $_SESSION);
+    }
+
     public function test_login_rota_el_token_csrf(): void
     {
         $this->createUser();
@@ -7998,6 +8022,33 @@ final class AuthTest extends HttpTestCase
         self::assertArrayNotHasKey('user_id', $_SESSION);
         self::assertSame(0, RememberToken::query()->where('user_id', $user->id)->count());
         self::assertStringContainsString('Max-Age=0', $this->rememberRaw($response));
+    }
+
+    /**
+     * Un POST /logout sin token válido no cierra la sesión: el Guard rechaza
+     * antes del controlador, así que el usuario sigue adentro y el remember-me
+     * no se quema.
+     */
+    public function test_logout_con_csrf_invalido_no_cierra_la_sesion(): void
+    {
+        $user = $this->createUser();
+        // El token se scrapea ANTES de entrar, igual que en el caso feliz.
+        $token = self::token('/login');
+        $this->loginWithRemember($user);
+        $tokensBefore = RememberToken::query()->where('user_id', $user->id)->count();
+
+        $response = self::app()->handle(
+            self::request('POST', '/logout', [
+                'csrf_name'  => $token['csrf_name'],
+                'csrf_value' => 'token-invalido',
+            ])
+        );
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('/login', $response->getHeaderLine('Location'));
+        self::assertSame($user->id, $_SESSION['user_id'] ?? null);
+        self::assertSame($tokensBefore, RememberToken::query()->where('user_id', $user->id)->count());
+        self::assertStringNotContainsString('Max-Age=0', $this->rememberRaw($response));
     }
 
     public function test_login_estando_logueado_redirige_a_la_raiz(): void

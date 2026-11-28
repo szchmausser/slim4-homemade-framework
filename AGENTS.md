@@ -137,7 +137,8 @@ instalalo y corré `composer test` antes de cerrar.
 3. Si agregás una entidad, creá su archivo en `routes/`, su migración y sus vistas;
    no edites `bootstrap/app.php` para registrarla. La migración se crea con
    `composer make:migration Create<Entidad>Table` (el número lo asigna el script) y
-   el modelo con `composer make:model <Entidad>`, que deja el esqueleto y no los docblocks.
+   el modelo con `composer make:model <Entidad>`, que deja el esqueleto con el docblock
+   de `@property`/`@method` a completar con las columnas de la migración.
 4. Si agregás una ruta mutante, incluí el token CSRF (`components/form/csrf.twig`) y
    verificá el comportamiento HTMX (región, `HX-Trigger`, `HX-Push-Url`).
 5. Corré `composer verify` y, si corresponde, el demo instalado + `composer test`.
