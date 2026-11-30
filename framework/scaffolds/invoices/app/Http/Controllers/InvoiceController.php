@@ -47,6 +47,17 @@ final class InvoiceController extends Controller
     /** Tope de un precio unitario: 999.999,99 unidades en centavos. */
     private const MAX_CENTS = 99_999_999;
 
+    /**
+     * Tope del total de una factura: 999.999,99 unidades en centavos.
+     *
+     * En PHP de 32 bits `PHP_INT_MAX` es 2.147.483.647, así que una suma mayor no
+     * cabe en un entero y se convierte en float. El techo deja margen y, sobre
+     * todo, deja comprobar el producto **sin multiplicar**: `999 × 99.999.999` ya
+     * sale del entero de la plataforma, y `lineTotalCents()` declara `: int`. Lo
+     * que decide el límite es la suma, no cada factor por separado.
+     */
+    private const MAX_TOTAL_CENTS = 99_999_999;
+
     /* Utilidades primero: no son acciones de ruta y las consumen las de abajo. */
 
     /**
@@ -216,6 +227,30 @@ final class InvoiceController extends Controller
         return $cents <= self::MAX_CENTS ? $cents : null;
     }
 
+    /**
+     * ¿La línea nueva haría que el total de la factura pase del techo?
+     *
+     * La comprobación no multiplica a ciegas: en PHP de 32 bits `999 × 99_999_999`
+     * ya no cabe en un int y el producto se volvería float, que es justo el
+     * defecto que este chequeo evita. Primero se pregunta cuántas unidades de
+     * precio entran en el techo (división entera) y sólo después se multiplica,
+     * cuando el resultado ya está garantizado dentro del rango.
+     *
+     * El total previo también está garantizado por el mismo invariante: toda línea
+     * pasó por acá antes de escribirse, y el seeder respeta el tope.
+     */
+    private function exceedsInvoiceTotal(Invoice $invoice, int $qty, int $cents): bool
+    {
+        // Una línea de precio 0 sólo puede pasarse si el total ya está en el techo.
+        if ($cents > 0 && $qty > intdiv(self::MAX_TOTAL_CENTS, $cents)) {
+            return true;
+        }
+
+        $lineCents = $qty * $cents;
+
+        return $lineCents > self::MAX_TOTAL_CENTS - $invoice->totalCents();
+    }
+
     /* Acciones de ruta: las invoca Slim, una por cada ruta de `routes/invoices.php`. */
 
     /** `GET /invoices`: el listado. Delega en `renderList()`. */
@@ -315,6 +350,17 @@ final class InvoiceController extends Controller
 
         if (!isset($errors['unit_price']) && $cents === null) {
             $errors['unit_price'] = Trans::t('invoices.error_price');
+        }
+
+        // Techo del total. Sin este chequeo, una línea que pasa todas las reglas de
+        // arriba (999 × 25.000,00 = 2.497.500.000 centavos) desborda el entero de
+        // 32 bits, `qty * unit_price_cents` se vuelve float y el `: int` de
+        // `lineTotalCents()` lanza TypeError: el detalle y el listado devolverían
+        // 500 para siempre con datos que el backend aceptó.
+        if (!isset($errors['qty']) && !isset($errors['unit_price']) && $qty !== null && $cents !== null) {
+            if ($this->exceedsInvoiceTotal($invoice, $qty, $cents)) {
+                $errors['unit_price'] = Trans::t('invoices.error_total');
+            }
         }
 
         if ($errors !== [] || $qty === null || $cents === null) {

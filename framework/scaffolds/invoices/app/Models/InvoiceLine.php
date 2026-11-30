@@ -43,7 +43,15 @@ class InvoiceLine extends Model
         return $this->belongsTo(Invoice::class);
     }
 
-    /** Total de la línea en centavos, sin salir de los enteros. */
+    /**
+     * Total de la línea en centavos, sin salir de los enteros.
+     *
+     * Es el único lugar del demo que multiplica, y no puede desbordar: el
+     * controlador rechaza la línea cuya suma pasaría
+     * `InvoiceController::MAX_TOTAL_CENTS`, que está por debajo de `PHP_INT_MAX`
+     * también en PHP de 32 bits. Sin ese techo, `999 × 25.000,00` daría
+     * 2.497.500.000 y el producto se volvería float antes de llegar al `: int`.
+     */
     public function lineTotalCents(): int
     {
         return $this->qty * $this->unit_price_cents;

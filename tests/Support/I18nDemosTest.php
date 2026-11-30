@@ -249,6 +249,7 @@ final class I18nDemosTest extends HttpTestCase
         'invoices.error_number_taken'   => 'Ese número de factura ya existe.',
         'invoices.error_qty'            => 'La cantidad tiene que ser un número entero entre 1 y 999.',
         'invoices.error_price'          => 'El precio tiene que ser un número mayor o igual a 0.',
+        'invoices.error_total'          => 'El total de la factura no puede pasar de 999.999,99: esta línea lo dejaría por encima.',
     ];
 
     /**
@@ -313,6 +314,7 @@ final class I18nDemosTest extends HttpTestCase
         'invoices.error_number_taken',
         'invoices.error_qty',
         'invoices.error_price',
+        'invoices.error_total',
     ];
 
     /**

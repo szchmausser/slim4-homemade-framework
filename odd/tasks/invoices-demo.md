@@ -71,6 +71,13 @@ Rama: `feat/invoices-demo`. Banda de migraciones: 930/931.
 - **S14** La prosa del tutorial que hoy declara ese techo se corrige: la frase de
   `docs/tutorial-crud.md:3460` deja de afirmar que el patrón no se probó con relaciones
   y apunta al demo. No se agrega capítulo nuevo al tutorial.
+- **S15** El total de una factura no puede pasar de 999.999,99 (99.999.999 centavos).
+  El alta de una línea que dejaría el total por encima responde 422 con
+  `invoices.error_total` en el campo `unit_price` y no escribe fila; una línea que
+  cabe se guarda y el detalle sigue renderizando. La comprobación no multiplica antes
+  de acotar: en PHP de 32 bits `999 × 99.999.999` sale del entero y se vuelve float,
+  y `lineTotalCents()`/`totalCents()` declaran `: int`. El techo se decide con
+  división entera y con la suma contra el total ya guardado.
 
 ## Tasks
 
@@ -138,3 +145,11 @@ Rama: `feat/invoices-demo`. Banda de migraciones: 930/931.
   respect/validation trata `"0"` como vacío. El resultado es el correcto —no se
   escribe la línea y el 422 trae un mensaje de campo—, así que se fija con un test
   y se documenta en el controlador en vez de agregar una regla al `Validator`.
+- **L7** Revisión nativa (linaje `review-524b1ca2ea841431`, lentes risk/reliability/
+  readability): el refutador confirmó R1-001 como CRITICAL e introducido por este
+  candidato —`qty` 999 con precio 25.000,00 da 2.497.500.000 centavos, en PHP de 32
+  bits desborda `int`, el producto se vuelve float y el `: int` de
+  `lineTotalCents()` deja el detalle y el listado en 500 permanente con datos que el
+  backend aceptó—. Corrección acotada: S15, `MAX_TOTAL_CENTS` comprobado sin
+  multiplicar, clave `invoices.error_total` en los dos catálogos y en el literal de
+  `I18nDemosTest`, y dos tests nuevos (358 tests / 6153 aserciones, PHPStan limpio).

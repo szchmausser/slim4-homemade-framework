@@ -142,6 +142,68 @@ final class InvoiceLineTest extends InvoicesTestCase
         self::assertSame('La cantidad tiene que ser un número entero entre 1 y 999.', self::errorDeCampo($html, 'qty'));
     }
 
+    public function test_una_linea_que_pasaria_el_techo_del_total_no_se_guarda(): void
+    {
+        $token = self::token('/invoices');
+
+        // 999 × 25.000,00 = 2.497.500.000 centavos: entra en las reglas de campo
+        // (cantidad 1..999, precio >= 0) y en PHP de 32 bits ya no cabe en un int.
+        $response = self::app()->handle(self::request('POST', '/invoices/' . $this->invoice->id . '/lines', [
+            'csrf_name'  => $token['csrf_name'],
+            'csrf_value' => $token['csrf_value'],
+            'concept'    => 'Línea que desborda el entero',
+            'qty'        => '999',
+            'unit_price' => '25000.00',
+        ]));
+        $html = (string) $response->getBody();
+
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame(0, InvoiceLine::query()->count(), 'La línea que pasaría el techo del total no se escribe.');
+        self::assertSame(
+            'El total de la factura no puede pasar de 999.999,99: esta línea lo dejaría por encima.',
+            self::errorDeCampo($html, 'unit_price'),
+            'El rechazo por techo lleva su propio mensaje, no el del precio negativo.'
+        );
+    }
+
+    public function test_el_techo_cuenta_las_lineas_que_ya_estan(): void
+    {
+        // 999 × 1.000,00 = 999.000,00 centavos de total: entra justo debajo del
+        // techo, así que el alta tiene que aceptarla.
+        $token = self::token('/invoices');
+
+        $aceptada = self::app()->handle(self::request('POST', '/invoices/' . $this->invoice->id . '/lines', [
+            'csrf_name'  => $token['csrf_name'],
+            'csrf_value' => $token['csrf_value'],
+            'concept'    => 'Casi el techo',
+            'qty'        => '999',
+            'unit_price' => '1000.00',
+        ]));
+
+        self::assertSame(303, $aceptada->getStatusCode(), 'La línea que cabe en el techo se guarda.');
+        self::assertSame(1, InvoiceLine::query()->count());
+
+        // 100.000 centavos más pasarían el techo por un centavo.
+        $rechazada = self::app()->handle(self::request('POST', '/invoices/' . $this->invoice->id . '/lines', [
+            'csrf_name'  => $token['csrf_name'],
+            'csrf_value' => $token['csrf_value'],
+            'concept'    => 'La que pasa',
+            'qty'        => '1',
+            'unit_price' => '1000.00',
+        ]));
+        $html = (string) $rechazada->getBody();
+
+        self::assertSame(422, $rechazada->getStatusCode());
+        self::assertSame(1, InvoiceLine::query()->count(), 'La línea previa sigue ahí y la nueva no se escribe.');
+        self::assertSame(
+            'El total de la factura no puede pasar de 999.999,99: esta línea lo dejaría por encima.',
+            self::errorDeCampo($html, 'unit_price')
+        );
+
+        // El detalle sigue renderizando: el total guardado suma dentro del entero.
+        self::assertStringContainsString('999.000,00', self::page('/invoices/' . $this->invoice->id));
+    }
+
     /**
      * Texto del nodo de error de un campo: `field.twig` imprime el mensaje en un
      * `<p>` con `id="<campo>-error"` desde `aria-describedby`. Leerlo de ahí es

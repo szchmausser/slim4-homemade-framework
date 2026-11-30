@@ -78,4 +78,5 @@ return [
     'invoices.error_number_taken' => 'That invoice number already exists.',
     'invoices.error_qty'          => 'Quantity must be a whole number between 1 and 999.',
     'invoices.error_price'        => 'Price must be a number greater than or equal to 0.',
+    'invoices.error_total'        => 'The invoice total cannot exceed 999,999.99: this line would push it over.',
 ];
