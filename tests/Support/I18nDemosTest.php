@@ -229,7 +229,7 @@ final class I18nDemosTest extends HttpTestCase
         'invoices.lines_count'          => 'Líneas: %count%',
         'invoices.lines_heading'        => 'Líneas',
         'invoices.lines_empty'          => 'Esta factura no tiene líneas.',
-        'invoices.total'                => 'Total',
+        'invoices.total'                => 'Total de las líneas',
         'invoices.col_total'            => 'Total de la línea',
         'invoices.actions'              => 'Acciones',
         'invoices.add_line'             => 'Agregar línea',

@@ -54,7 +54,7 @@ return [
     // Lines: the child entity.
     'invoices.lines_heading'        => 'Lines',
     'invoices.lines_empty'          => 'This invoice has no lines.',
-    'invoices.total'                => 'Total',
+    'invoices.total'                => 'Lines total',
     'invoices.col_total'            => 'Line total',
     'invoices.actions'              => 'Actions',
     'invoices.add_line'             => 'Add line',

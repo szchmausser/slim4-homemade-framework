@@ -14,54 +14,66 @@
 #}
 {% set values = form_values|default({}) %}
 <div id="invoice-lines" class="space-y-4">
-    <div class="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 class="text-lg font-semibold">{{ t('invoices.lines_heading') }}</h2>
-        {# El total se calcula en centavos enteros en el modelo y se divide sólo
-           acá, al formatear. `|num(2)` pone el separador y los decimales del
-           locale activo. #}
-        <p class="text-lg font-semibold">{{ t('invoices.total') }}: {{ (invoice.totalCents() / 100)|num(2) }}</p>
-    </div>
+    <h2 class="text-lg font-semibold">{{ t('invoices.lines_heading') }}</h2>
 
-    {% if invoice.lines is empty %}
-        <p class="opacity-70">{{ t('invoices.lines_empty') }}</p>
-    {% else %}
-        <div class="overflow-x-auto">
-            <table class="table table-zebra">
-                <thead>
+    {# La tabla se pinta siempre, también sin líneas: el total vive en su pie y un
+       pie sin tabla no existe. Sin líneas, el cuerpo lleva una fila que ocupa las
+       columnas y dice que está vacía. #}
+    <div class="overflow-x-auto">
+        <table class="table table-zebra">
+            <thead>
+                <tr>
+                    <th scope="col">{{ t('invoices.field_concept') }}</th>
+                    <th scope="col" class="text-right">{{ t('invoices.field_qty') }}</th>
+                    <th scope="col" class="text-right">{{ t('invoices.field_unit_price') }}</th>
+                    <th scope="col" class="text-right">{{ t('invoices.col_total') }}</th>
+                    <th scope="col"><span class="sr-only">{{ t('invoices.actions') }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in invoice.lines %}
                     <tr>
-                        <th scope="col">{{ t('invoices.field_concept') }}</th>
-                        <th scope="col" class="text-right">{{ t('invoices.field_qty') }}</th>
-                        <th scope="col" class="text-right">{{ t('invoices.field_unit_price') }}</th>
-                        <th scope="col" class="text-right">{{ t('invoices.col_total') }}</th>
-                        <th scope="col"><span class="sr-only">{{ t('invoices.actions') }}</span></th>
+                        <td>{{ line.concept }}</td>
+                        <td class="text-right">{{ line.qty|num }}</td>
+                        <td class="text-right">{{ (line.unit_price_cents / 100)|num(2) }}</td>
+                        <td class="text-right font-medium">{{ (line.lineTotalCents() / 100)|num(2) }}</td>
+                        <td class="text-right">
+                            {# Borrar una línea confirma en diálogo: el POST de la
+                               fila abriría un formulario de un solo botón sin
+                               explicación. #}
+                            {% include 'components/ui/button.twig' with {
+                                label: '',
+                                variant: 'ghost',
+                                size: 'sm',
+                                icon: 'trash',
+                                aria_label: t('invoices.line_delete_aria', {'%concept%': line.concept}),
+                                data_modal_open: 'invoice-line-delete-' ~ line.id
+                            } only %}
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    {% for line in invoice.lines %}
-                        <tr>
-                            <td>{{ line.concept }}</td>
-                            <td class="text-right">{{ line.qty|num }}</td>
-                            <td class="text-right">{{ (line.unit_price_cents / 100)|num(2) }}</td>
-                            <td class="text-right font-medium">{{ (line.lineTotalCents() / 100)|num(2) }}</td>
-                            <td class="text-right">
-                                {# Borrar una línea confirma en diálogo: el POST de la
-                                   fila abriría un formulario de un solo botón sin
-                                   explicación. #}
-                                {% include 'components/ui/button.twig' with {
-                                    label: '',
-                                    variant: 'ghost',
-                                    size: 'sm',
-                                    icon: 'trash',
-                                    aria_label: t('invoices.line_delete_aria', {'%concept%': line.concept}),
-                                    data_modal_open: 'invoice-line-delete-' ~ line.id
-                                } only %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="opacity-70">{{ t('invoices.lines_empty') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            {# El total cierra la columna que lo produce: se lee como la suma de la
+               columna «{{ t('invoices.col_total') }}» y se puede verificar de un
+               vistazo. Cuando estaba arriba, junto al título, un lector sumaba la
+               columna de precios unitarios y le daba otro número: la línea con
+               cantidad 2 es la que rompe esa suma.
+
+               Se calcula en centavos enteros en el modelo y se divide sólo acá, al
+               formatear; `|num(2)` pone el separador y los decimales del locale. #}
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="3" class="text-right">{{ t('invoices.total') }}</th>
+                    <td id="invoice-lines-total" class="text-right font-semibold">{{ (invoice.totalCents() / 100)|num(2) }}</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
 
     {# Alta de una línea. El formulario es el mismo que se repinta en un rechazo:
        `errors` viene del `Validator` y de los parsers de rango, y `form_values`

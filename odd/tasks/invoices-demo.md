@@ -153,3 +153,12 @@ Rama: `feat/invoices-demo`. Banda de migraciones: 930/931.
   backend aceptó—. Corrección acotada: S15, `MAX_TOTAL_CENTS` comprobado sin
   multiplicar, clave `invoices.error_total` en los dos catálogos y en el literal de
   `I18nDemosTest`, y dos tests nuevos (358 tests / 6153 aserciones, PHPStan limpio).
+- **L8** Comentario del usuario sobre la factura sembrada 12: el detalle muestra
+  220.000,00 y «si sumas» daba 212.500,00. No era un defecto de cálculo —la línea
+  «Ajuste de importes» tiene cantidad 2 y los 212.500 son la suma de los **precios
+  unitarios**—, pero el total estaba arriba de la tabla y no cerraba la columna que
+  lo produce. Se movió a un `<tfoot>` con la etiqueta «Total de las líneas», la tabla
+  se pinta siempre (sin líneas, el cuerpo lleva una fila que ocupa las columnas) y
+  dos tests atan el pie a la suma de los totales **renderizados** de cada fila, no a
+  `Invoice::totalCents()`.
+

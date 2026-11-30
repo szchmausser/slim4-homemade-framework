@@ -205,6 +205,94 @@ final class InvoiceLineTest extends InvoicesTestCase
     }
 
     /**
+     * El total de la factura cierra la columna que lo produce.
+     *
+     * Se compara el valor del pie contra la suma de los totales **renderizados**
+     * de cada fila, no contra `Invoice::totalCents()`: así el test falla si el pie
+     * se desincroniza de la tabla, que es el defecto que se puede cometer acá. La
+     * suma incluye la cantidad de cada línea (2 × 7.500), por eso el total no
+     * coincide con sumar la columna de precios unitarios.
+     */
+    public function test_el_pie_de_la_tabla_suma_los_totales_de_linea(): void
+    {
+        $token = self::token('/invoices');
+
+        // Tres líneas con un total distinto cada una: 175.000,00 + 30.000,00 +
+        // 15.000,00 (2 × 7.500,00).
+        $lineas = [
+            ['Suscripciones', '1', '175000.00'],
+            ['Informe de ventas', '1', '30000.00'],
+            ['Ajuste de importes', '2', '7500.00'],
+        ];
+
+        foreach ($lineas as [$concept, $qty, $price]) {
+            $alta = self::app()->handle(self::request('POST', '/invoices/' . $this->invoice->id . '/lines', [
+                'csrf_name'  => $token['csrf_name'],
+                'csrf_value' => $token['csrf_value'],
+                'concept'    => $concept,
+                'qty'        => $qty,
+                'unit_price' => $price,
+            ]));
+            self::assertSame(303, $alta->getStatusCode(), 'La línea «' . $concept . '» tiene que guardarse.');
+        }
+
+        $html = self::page('/invoices/' . $this->invoice->id);
+
+        self::assertSame(
+            3,
+            preg_match_all('#<td class="text-right font-medium">([^<]+)</td>#', $html, $filas),
+            'La tabla tiene que mostrar el total de cada una de las tres líneas.'
+        );
+
+        $suma = 0;
+        foreach ($filas[1] as $totalDeLinea) {
+            $suma += self::centavos($totalDeLinea);
+        }
+
+        self::assertSame(22_000_000, $suma, 'La suma de los totales de línea es 220.000,00.');
+        self::assertSame(
+            $suma,
+            self::centavos(self::celda($html, 'invoice-lines-total')),
+            'El pie de la tabla tiene que ser la suma de los totales de línea, no de los precios unitarios.'
+        );
+    }
+
+    public function test_una_factura_sin_lineas_muestra_el_pie_en_cero(): void
+    {
+        $html = self::page('/invoices/' . $this->invoice->id);
+
+        self::assertStringContainsString('Esta factura no tiene líneas.', $html);
+        self::assertSame(
+            0,
+            self::centavos(self::celda($html, 'invoice-lines-total')),
+            'Sin líneas, el pie sigue existiendo y dice 0,00.'
+        );
+    }
+
+    /**
+     * Convierte un importe formateado por el locale activo a centavos enteros.
+     *
+     * En `es` el grupo es `.` y el decimal `,`: se quita el punto y se cambia la
+     * coma antes de multiplicar, o `1.234,56` se leería como 1,23.
+     */
+    private static function centavos(string $formateado): int
+    {
+        return (int) round((float) str_replace(['.', ','], ['', '.'], trim($formateado)) * 100);
+    }
+
+    /** Valor del nodo con ese id, para leer una celda concreta del HTML. */
+    private static function celda(string $html, string $id): string
+    {
+        self::assertSame(
+            1,
+            preg_match('#id="' . $id . '"[^>]*>([^<]+)<#', $html, $match),
+            'No se encontró la celda ' . $id . '.'
+        );
+
+        return $match[1];
+    }
+
+    /**
      * Texto del nodo de error de un campo: `field.twig` imprime el mensaje en un
      * `<p>` con `id="<campo>-error"` desde `aria-describedby`. Leerlo de ahí es
      * lo que prueba que el mensaje está atado a ESE campo y no suelto en la página.
