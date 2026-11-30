@@ -1,0 +1,57 @@
+{#
+  Página del listado de Facturas: el shell completo y el modal de alta.
+
+  La renderiza `InvoiceController::renderList()`. En una petición htmx ese mismo
+  método devuelve sólo `_panel.twig`, que es lo que se reemplaza.
+
+  Para tu entidad padre: copia la página, cambia textos e `include` del panel, y
+  deja el modal fuera de la región (si viviera adentro, cada búsqueda lo
+  re-renderizaría cerrado).
+#}
+{% extends 'layouts/app.twig' %}
+
+{% block title %}{{ t('invoices.title') }}{% endblock %}
+
+{% block content %}
+    <section class="card border border-base-300 bg-base-100">
+        <div class="card-body gap-4">
+            {% embed 'components/ui/page-header.twig' with {
+                icon: 'package',
+                title: t('invoices.title'),
+                subtitle: t('invoices.subtitle')
+            } %}
+                {% block actions %}
+                    {% embed 'components/ui/action-bar.twig' %}
+                        {% block controls %}
+                            {% include 'components/ui/button.twig' with {
+                                label: t('invoices.add'),
+                                icon: 'plus',
+                                data_modal_open: 'invoice-create-modal'
+                            } only %}
+                        {% endblock %}
+                    {% endembed %}
+                {% endblock %}
+            {% endembed %}
+
+            <h2 class="text-lg font-semibold">{{ t('invoices.list_heading') }}</h2>
+
+            {# El `include` y no un `embed`: el panel es la región que el
+               controlador devuelve sola en una petición htmx. #}
+            {% include 'pages/invoices/_panel.twig' %}
+        </div>
+    </section>
+
+    {% embed 'components/ui/modal.twig' with {
+        id: 'invoice-create-modal',
+        title: t('invoices.create_title'),
+        subtitle: t('invoices.create_subtitle'),
+        open: open_create_modal|default(false)
+    } %}
+        {% block body %}
+            {% include 'pages/invoices/_form.twig' with {
+                action: url('/invoices'),
+                submit_label: t('invoices.create_submit')
+            } %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

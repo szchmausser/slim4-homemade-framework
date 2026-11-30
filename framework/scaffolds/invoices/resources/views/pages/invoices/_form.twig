@@ -1,0 +1,60 @@
+{#
+  Formulario de alta de una factura.
+
+  Lo incluye el modal de `index.twig` y hace `POST` a la `action` que recibe. En un
+  rechazo, el controlador re-renderiza el listado con `errors`, `form_values` y el
+  modal abierto.
+
+  El demo no tiene edición de facturas a propósito: lo que enseña es el detalle con
+  sus líneas, y editar el padre no agrega nada a la relación.
+
+  Para tu entidad: copia el parcial y cambia los campos y sus `maxlength`.
+#}
+
+{# `form_values` gana sobre la fila guardada: en un rechazo se repinta lo que el
+   usuario escribió, no lo que hay en la base. #}
+{% set values = form_values|default({}) %}
+
+{# El envío deshabilita el botón: un doble clic sobre un formulario POST plano
+   crea dos filas. Si el servidor rechaza, la página vuelve y el botón se
+   renderiza habilitado otra vez. #}
+<form method="post" action="{{ action }}" class="space-y-4"
+      onsubmit="this.querySelector('[type=submit]').disabled = true">
+    {% include 'components/form/csrf.twig' %}
+
+    {# El mensaje llega desde `Validator` (o desde el chequeo de número repetido)
+       con la clave del campo: aquí sólo se pasa, y el campo es quien lo ata al
+       input. #}
+    {% include 'components/form/field.twig' with {
+        name: 'number',
+        label: t('invoices.field_number'),
+        value: values.number|default(''),
+        required: true,
+        maxlength: 20,
+        error: errors.number|default(null)
+    } only %}
+
+    {% include 'components/form/field.twig' with {
+        name: 'client',
+        label: t('invoices.field_client'),
+        value: values.client|default(''),
+        required: true,
+        maxlength: 120,
+        error: errors.client|default(null)
+    } only %}
+
+    <div class="modal-action">
+        {% include 'components/ui/button.twig' with {
+            label: t('invoices.cancel'),
+            variant: 'ghost',
+            type: 'button',
+            icon: 'x',
+            data_modal_close: true
+        } only %}
+        {% include 'components/ui/button.twig' with {
+            label: submit_label,
+            type: 'submit',
+            icon: 'check'
+        } only %}
+    </div>
+</form>

@@ -1,0 +1,142 @@
+{#
+  Panel del listado de Facturas: la región que htmx reemplaza.
+
+  Lo incluye `index.twig` en una navegación normal y lo devuelve solo
+  `InvoiceController::renderList()` cuando la petición trae `HX-Request`. Por eso
+  su raíz tiene id propio y el paginador apunta a ella.
+
+  La fila muestra el total y la cantidad de líneas: los dos salen de la relación
+  cargada con `with('lines')`. Si la relación no viniera cargada, cada fila
+  dispararía una consulta propia.
+
+  Para tu entidad padre: copia el panel, cambia las columnas y el `target` del
+  paginador.
+#}
+<div id="invoices-panel">
+    {# Estado del listado ya validado por `ListQuery`. `estado_sin_orden` deja
+       afuera `sort`/`dir` para que los encabezados ordenables los reemplacen;
+       `estado_lista` los incluye para el selector de tamaño de página. #}
+    {% set estado_sin_orden = {} %}
+    {% if list_query.search() is not null %}{% set estado_sin_orden = estado_sin_orden|merge({'q': list_query.search()}) %}{% endif %}
+    {% set estado_lista = estado_sin_orden|merge({'sort': list_query.sort(), 'dir': list_query.direction()}) %}
+
+    {# GET puro, sin JS: el formulario reemplaza la query del action, así que el
+       orden efectivo viaja en dos hidden y la búsqueda como campo.
+
+       Encima, htmx lo dispara en vivo: `input changed delay:400ms` es el
+       debounce nativo, `search` cubre la × del `type="search"` y `hx-push-url`
+       mantiene la URL como estado compartible. `id` + `hx-preserve` son la otra
+       mitad del patrón: el formulario vive DENTRO de la región que se cambia, así
+       que sin `hx-preserve` cada respuesta lo reemplazaría y el input perdería el
+       foco y el caret mientras se escribe. #}
+    <div class="mb-4 flex flex-wrap items-end gap-2">
+        <form method="get" action="{{ url('/invoices') }}" id="invoices-search-form" role="search"
+              class="flex flex-wrap items-end gap-2"
+              hx-get="{{ url('/invoices') }}"
+              hx-trigger="input changed delay:400ms, search"
+              hx-target="#invoices-panel"
+              hx-swap="outerHTML"
+              hx-push-url="true"
+              hx-preserve="true">
+            {% if list_query.sort() is not null %}
+                <input type="hidden" name="sort" value="{{ list_query.sort() }}">
+                <input type="hidden" name="dir" value="{{ list_query.direction() }}">
+            {% endif %}
+            {% include 'components/form/field.twig' with {
+                id: 'invoice-search',
+                name: 'q',
+                type: 'search',
+                label: t('invoices.search_placeholder'),
+                value: list_query.search()|default(''),
+                placeholder: t('invoices.search_placeholder'),
+                label_class: 'sr-only',
+                field_class: 'contents',
+                input_class: 'input w-full sm:w-64'
+            } only %}
+            {% include 'components/ui/button.twig' with {
+                label: t('invoices.search'),
+                type: 'submit'
+            } only %}
+        </form>
+
+        {# Limpiar es un enlace normal a la ruta sin estado: navega de verdad y no
+           hace un swap, así el input vuelve vacío sin JS extra. Va FUERA del
+           formulario porque el formulario se conserva con `hx-preserve` y este
+           control depende de `active()`, que cambia en cada respuesta. #}
+        {% if list_query.active() %}
+            {% include 'components/ui/button.twig' with {
+                label: t('invoices.clear'),
+                variant: 'ghost',
+                href: url('/invoices'),
+                aria_label: t('invoices.clear_aria')
+            } only %}
+        {% endif %}
+    </div>
+
+    {# Encabezados ordenables: la lista es un `<ul>`, así que una fila con
+       `role="table"`/`columnheader` es lo que hace válido `aria-sort`. El enlace
+       conserva la búsqueda y cambia sólo sort/dir. #}
+    <div role="table" aria-label="{{ t('invoices.sort_label') }}" class="mb-2">
+        <div role="row" class="flex items-center gap-4 text-sm font-semibold">
+            {% for columna, datos in {
+                'number': {'etiqueta': t('invoices.sort_number'), 'defecto': 'asc'},
+                'client': {'etiqueta': t('invoices.sort_client'), 'defecto': 'asc'},
+                'created_at': {'etiqueta': t('invoices.sort_created'), 'defecto': 'desc'}
+            } %}
+                {% set activa = list_query.sort() == columna %}
+                {% set siguiente = activa
+                    ? (list_query.direction() == 'asc' ? 'desc' : 'asc')
+                    : datos.defecto %}
+                {% set aria = activa
+                    ? (list_query.direction() == 'asc' ? 'ascending' : 'descending')
+                    : 'none' %}
+                <div role="columnheader" aria-sort="{{ aria }}" class="flex items-center gap-1">
+                    <a class="link link-hover" href="{{ (url('/invoices') ~ '?' ~ (estado_sin_orden|merge({'sort': columna, 'dir': siguiente})|url_encode))|raw }}">{{ datos.etiqueta }}</a>
+                    {% if activa %}
+                        {% include 'components/ui/icon.twig' with {
+                            name: 'arrow-right',
+                            class: 'h-3 w-3 ' ~ (list_query.direction() == 'asc' ? '-rotate-90' : 'rotate-90')
+                        } only %}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% embed 'components/list/simple.twig' with {
+        items: invoices,
+        empty: t('invoices.empty')
+    } %}
+        {% block row %}
+            {# Una fila: el número abre el detalle, el cliente lo acompaña y a la
+               derecha van el total y la cantidad de líneas. #}
+            <li class="flex items-start justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3">
+                <div class="min-w-0">
+                    <a class="font-semibold" href="{{ list_query.url(url('/invoices/' ~ item.id)) }}">{{ item.number }}</a>
+                    <p class="text-sm opacity-70">{{ item.client }}</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-3">
+                    <div class="text-right">
+                        <p class="font-semibold">{{ (item.totalCents() / 100)|num(2) }}</p>
+                        <p class="text-sm opacity-70">{{ t('invoices.lines_count', {'%count%': item.lines|length}) }}</p>
+                    </div>
+                    {% include 'components/ui/button.twig' with {
+                        label: '',
+                        variant: 'ghost',
+                        size: 'sm',
+                        icon: 'arrow-right',
+                        aria_label: t('invoices.open_aria', {'%number%': item.number}),
+                        href: list_query.url(url('/invoices/' ~ item.id))
+                    } only %}
+                </div>
+            </li>
+        {% endblock %}
+    {% endembed %}
+
+    {% include 'components/pagination/simple.twig' with {
+        pagination: pagination,
+        target: '#invoices-panel',
+        action: url('/invoices'),
+        params: estado_lista
+    } %}
+</div>

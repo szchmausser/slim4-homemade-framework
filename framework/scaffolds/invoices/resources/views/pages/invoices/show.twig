@@ -1,0 +1,78 @@
+{#
+  Detalle de una factura: el padre, sus líneas y el borrado del padre.
+
+  La renderiza `InvoiceController::renderShow()` en una navegación normal. En una
+  petición htmx el mismo método devuelve sólo `_lines.twig`, la región que cambian
+  las acciones de línea.
+
+  El encabezado y el modal de borrado quedan fuera de la región a propósito: no
+  cambian cuando se agrega o se quita una línea, así que no tienen por qué viajar
+  en cada swap.
+
+  Para tu entidad padre: copia la página y deja dentro del `include` sólo lo que
+  depende de la relación.
+#}
+{% extends 'layouts/app.twig' %}
+
+{% block title %}{{ invoice.number }}{% endblock %}
+
+{% block content %}
+    <section class="card border border-base-300 bg-base-100">
+        <div class="card-body gap-4">
+            {% embed 'components/ui/page-header.twig' with {
+                icon: 'package',
+                title: invoice.number,
+                subtitle: t('invoices.detail_subtitle', {'%client%': invoice.client})
+            } %}
+                {% block actions %}
+                    {% embed 'components/ui/action-bar.twig' %}
+                        {% block controls %}
+                            {% include 'components/ui/button.twig' with {
+                                label: t('invoices.back'),
+                                variant: 'ghost',
+                                icon: 'arrow-left',
+                                href: url('/invoices')
+                            } only %}
+                            {% include 'components/ui/button.twig' with {
+                                label: t('invoices.delete_confirm'),
+                                variant: 'error',
+                                icon: 'trash',
+                                data_modal_open: 'invoice-delete'
+                            } only %}
+                        {% endblock %}
+                    {% endembed %}
+                {% endblock %}
+            {% endembed %}
+
+            {% include 'pages/invoices/_lines.twig' %}
+        </div>
+    </section>
+
+    {% embed 'components/ui/modal.twig' with {
+        id: 'invoice-delete',
+        title: t('invoices.delete_title')
+    } %}
+        {% block body %}
+            <p class="py-3 opacity-70">{{ t('invoices.delete_question', {'%number%': invoice.number}) }}</p>
+            <form method="post" action="{{ url('/invoices/' ~ invoice.id ~ '/delete') }}"
+                  onsubmit="this.querySelector('[type=submit]').disabled = true">
+                {% include 'components/form/csrf.twig' %}
+                <div class="modal-action">
+                    {% include 'components/ui/button.twig' with {
+                        label: t('invoices.cancel'),
+                        variant: 'ghost',
+                        type: 'button',
+                        icon: 'x',
+                        data_modal_close: true
+                    } only %}
+                    {% include 'components/ui/button.twig' with {
+                        label: t('invoices.delete_confirm'),
+                        variant: 'error',
+                        type: 'submit',
+                        icon: 'trash'
+                    } only %}
+                </div>
+            </form>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
