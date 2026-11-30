@@ -990,16 +990,17 @@ final class I18nTest extends HttpTestCase
         // demo sin instalar (S1-S5): con el demo puesto, sus metadatos; sin
         // instalar, `home.demo_available` del catálogo base. En la suite base no
         // hay demos, así que las tres fichas tienen que salir del catálogo base.
+        // Los demos se derivan del repo, no de una lista escrita a mano: sumar un
+        // scaffold no tiene que dejar este caso ciego, y con todos instalados no
+        // hay ficha «no instalado» que mirar (el resto del test sigue valiendo).
+        $raiz = dirname(__DIR__, 2);
         $sinInstalar = array_values(array_filter(
-            ['tasks', 'contacts', 'notes'],
-            static fn (string $demo): bool => !is_file(__DIR__ . '/../../routes/' . $demo . '.php')
+            array_map(
+                static fn (string $dir): string => basename($dir),
+                glob($raiz . '/framework/scaffolds/*', GLOB_ONLYDIR) ?: []
+            ),
+            static fn (string $demo): bool => !is_file($raiz . '/routes/' . $demo . '.php')
         ));
-
-        self::assertNotSame(
-            [],
-            $sinInstalar,
-            'Los tres demos están instalados: el estado «no instalado» de la portada no se ve en este árbol.'
-        );
 
         foreach ($sinInstalar as $demo) {
             self::assertStringContainsString(

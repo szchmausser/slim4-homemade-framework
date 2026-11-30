@@ -244,30 +244,49 @@ final class NoteTest extends HttpTestCase
     {
         $html = (string) self::app()->handle(self::request('GET', '/'))->getBody();
 
-        // La portada lista un módulo por scaffold del repo, pero sólo el
-        // instalado trae la ficha completa de su catálogo: los demás se anuncian
-        // con `home.demo_available` del catálogo base, porque las claves de demo
-        // (`nav.<demo>`, `summary`, `why`) existen sólo con el demo instalado.
-        //
-        // El total de fichas se deriva del propio render —cada tarjeta imprime
-        // exactamente un `composer demo:<demo>:` (instalar o desinstalar)— y no
-        // de un número fijo: sumar un demo al repo no tiene que romper este caso,
-        // y la relación instalado/no instalado se sigue midiendo entera.
+        // La portada lista un módulo por scaffold del repo y cada tarjeta ofrece
+        // instalar o desinstalar: el estado se deriva del árbol, no de un número
+        // fijo. Con más de un demo instalado —lo que este test tiene que soportar
+        // igual que con uno— la ficha completa la traen todos los instalados.
+        $raiz = dirname(__DIR__, 3);
+        $demos = array_map(
+            static fn (string $dir): string => basename($dir),
+            glob($raiz . '/framework/scaffolds/*', GLOB_ONLYDIR) ?: []
+        );
+
         $modulos = substr_count($html, 'composer demo:');
-        $instalados = substr_count($html, 'Demo de ');
+        $instalados = 0;
 
         self::assertGreaterThan(1, $modulos, 'La portada tiene que listar más de un módulo.');
-        self::assertSame(1, $instalados, 'Sólo el demo instalado trae ficha completa.');
-        self::assertStringContainsString('Demo de notas', $html);
-        self::assertStringContainsString('composer demo:notes:remove', $html, 'Instalado: ofrece desinstalar.');
+
+        foreach ($demos as $demo) {
+            if (is_file($raiz . '/routes/' . $demo . '.php')) {
+                $instalados++;
+                self::assertStringContainsString(
+                    'composer demo:' . $demo . ':remove',
+                    $html,
+                    'El demo ' . $demo . ' está instalado: la ficha ofrece desinstalar.'
+                );
+            } else {
+                self::assertStringContainsString(
+                    'composer demo:' . $demo . ':install',
+                    $html,
+                    'El demo ' . $demo . ' no está instalado: la ficha ofrece instalar.'
+                );
+            }
+        }
+
+        self::assertStringContainsString('Demo de notas', $html, 'Este demo, instalado, trae ficha completa.');
+        self::assertSame(
+            $instalados,
+            substr_count($html, 'Demo de '),
+            'Sólo los demos instalados traen ficha completa.'
+        );
         self::assertSame(
             $modulos - $instalados,
             substr_count($html, ': no instalado'),
             'Cada módulo sin instalar se anuncia como «no instalado».'
         );
-        self::assertStringContainsString('composer demo:tasks:install', $html);
-        self::assertStringContainsString('composer demo:contacts:install', $html);
-        self::assertStringContainsString('composer demo:invoices:install', $html);
     }
 
     public function test_el_menu_muestra_la_entrada_de_notas_y_la_marca_activa(): void
