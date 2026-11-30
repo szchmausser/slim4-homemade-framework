@@ -34,6 +34,17 @@ class AuthController extends Controller
     // —al cargar la clase— y no sabría en qué idioma está la petición.
     private const INVALID_CREDENTIALS_KEY = 'auth.invalid_credentials';
 
+    /**
+     * Aviso del bloqueo por intentos fallidos.
+     *
+     * Es un texto propio y no el de credenciales inválidas: el contador es por
+     * email + IP (y por IP), así que anunciarlo no dice nada sobre si la cuenta
+     * existe —sólo refleja los fallos que ya hizo ese origen— y evita que el
+     * usuario legítimo crea que su clave se rompió cuando el login ni siquiera la
+     * está comparando.
+     */
+    private const THROTTLED_KEY = 'auth.throttled';
+
     public function show(Request $request, Response $response): Response
     {
         if (Auth::check()) {
@@ -75,10 +86,13 @@ class AuthController extends Controller
         // IP del cliente para el throttling. En CLI/tests puede no venir.
         $ip = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? 'desconocida');
 
-        // Antes de tocar la base de usuarios: si ya hay demasiados fallos, no
-        // se revela nada (ni bloqueo ni existencia) y no se gasta bcrypt.
+        // Antes de tocar la base de usuarios: si ya hay demasiados fallos no se
+        // gasta bcrypt ni se busca al usuario. El aviso es el del bloqueo, no el de
+        // credenciales inválidas: con el texto genérico, una clave correcta seguía
+        // respondiendo «Credenciales inválidas.» y el usuario no tenía forma de
+        // saber que el login no la estaba comparando.
         if (Throttle::tooMany($email, $ip) || Throttle::tooManyByIp($ip)) {
-            Flash::set('error', Trans::t(self::INVALID_CREDENTIALS_KEY));
+            Flash::set('error', Trans::t(self::THROTTLED_KEY));
 
             return $this->render($request, $response, 'pages/auth/login.twig', [
                 'active' => 'login',

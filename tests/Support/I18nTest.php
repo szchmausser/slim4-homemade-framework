@@ -189,6 +189,7 @@ final class I18nTest extends HttpTestCase
         // Flashes de auth, aviso del Guard cuando falla el CSRF y aviso de la
         // puerta de login (`RequireAuthMiddleware`).
         'auth.invalid_credentials' => 'Credenciales inválidas.',
+        'auth.throttled'           => 'Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.',
         'auth.logged_out'          => 'Sesión cerrada.',
         'auth.login_required'      => 'Inicia sesión para continuar.',
         'auth.csrf_reload'         => 'Tu sesión expiró. Recarga la página.',

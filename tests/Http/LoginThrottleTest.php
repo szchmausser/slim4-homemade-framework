@@ -13,9 +13,14 @@ use Slim\Psr7\Factory\StreamFactory;
 use Tests\Support\HttpTestCase;
 
 /**
- * Throttling del login: 5 fallos / 15 min por email + IP. El mensaje y el
- * status tienen que ser indistinguibles de unas credenciales invalidas
- * normales: si el bloqueo se delata, sirve para enumerar cuentas.
+ * Throttling del login: 5 fallos / 15 min por email + IP.
+ *
+ * El bloqueo tiene aviso propio (`auth.throttled`) y el fallo de credenciales
+ * conserva el genérico: mientras el par está bloqueado, ni la clave correcta
+ * entra, así que decir «credenciales inválidas» dejaba al usuario sin forma de
+ * saber que el login ni siquiera estaba comparando. Anunciarlo no permite
+ * enumerar cuentas: el contador mira fallos del par email + IP y de la IP, y se
+ * consulta antes de buscar al usuario.
  *
  * Corre contra las migraciones reales (login_attempts viene de la 006) y
  * limpia la tabla en setUp/tearDown: la suite comparte proceso y base.
@@ -61,13 +66,29 @@ final class LoginThrottleTest extends HttpTestCase
         self::assertSame('', $response->getHeaderLine('Location'));
         self::assertArrayNotHasKey('user_id', $_SESSION);
 
-        // Mismo mensaje que un fallo normal: no revela bloqueo ni existencia.
+        // Aviso propio del bloqueo: el contador es por email + IP, así que no
+        // revela si la cuenta existe y el usuario deja de creer que su clave se
+        // rompió.
         $html = (string) $response->getBody();
-        self::assertStringContainsString('Credenciales inválidas.', $html);
-        self::assertStringNotContainsStringIgnoringCase('bloquead', $html);
+        self::assertStringContainsString('Demasiados intentos fallidos.', $html);
+        self::assertStringNotContainsString('Credenciales inválidas.', $html);
 
         // El intento bloqueado no se registra: el contador no crece solo.
         self::assertSame(Throttle::MAX_ATTEMPTS, $this->attempts());
+    }
+
+    public function test_el_aviso_del_bloqueo_no_depende_de_que_la_cuenta_exista(): void
+    {
+        $token = self::token('/login');
+
+        for ($i = 0; $i < Throttle::MAX_ATTEMPTS; $i++) {
+            $this->post('clave-errada', $token, 'nadie@ejemplo.com');
+        }
+
+        $html = (string) $this->post('otra-clave', $token, 'nadie@ejemplo.com')->getBody();
+
+        self::assertStringContainsString('Demasiados intentos fallidos.', $html, 'El aviso sale también para un email que no existe.');
+        self::assertStringNotContainsString('Credenciales inválidas.', $html);
     }
 
     public function test_el_login_exitoso_limpia_el_contador(): void

@@ -12,8 +12,13 @@ use Illuminate\Database\Capsule\Manager as Capsule;
  * Trabaja con el query builder y no con un modelo: las filas son descartables, se
  * insertan y se cuentan en bloque, sin eventos ni casts. No hay contador que se
  * pueda quedar a medio actualizar: cada intento es una fila y la ventana se mide
- * contra `attempted_at`. El login responde lo mismo que ante credenciales
- * inválidas, así que el bloqueo no revela que la cuenta está frenada.
+ * contra `attempted_at`.
+ *
+ * El login lo consulta **antes** de verificar la contraseña, así que mientras el
+ * par está bloqueado ni la clave correcta entra. Por eso el aviso del bloqueo es
+ * propio: el contador cuenta fallos de ese email + IP (y de esa IP), no dice nada
+ * sobre si la cuenta existe, y con el mensaje genérico el usuario legítimo no
+ * podía distinguir «clave equivocada» de «estoy frenado».
  */
 final class Throttle
 {

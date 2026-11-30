@@ -180,6 +180,7 @@ return [
     'auth.csrf_login'          => 'Tu sesión expiró. Vuelve a iniciar sesión.',
     'auth.csrf_reload'         => 'Tu sesión expiró. Recarga la página.',
     'auth.invalid_credentials' => 'Credenciales inválidas.',
+    'auth.throttled'           => 'Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.',
     'auth.login_required'      => 'Inicia sesión para continuar.',
     'auth.logged_out'          => 'Sesión cerrada.',
 ];

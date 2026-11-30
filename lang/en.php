@@ -143,6 +143,7 @@ return [
     'auth.csrf_login'          => 'Your session expired. Sign in again.',
     'auth.csrf_reload'         => 'Your session expired. Reload the page.',
     'auth.invalid_credentials' => 'Invalid credentials.',
+    'auth.throttled'           => 'Too many failed attempts. Wait a few minutes before trying again.',
     'auth.login_required'      => 'Sign in to continue.',
     'auth.logged_out'          => 'Signed out.',
 ];
