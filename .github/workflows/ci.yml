@@ -121,3 +121,58 @@ jobs:
               exit 1
             fi
           done
+
+  demo-coexistence:
+    name: Demo coexistence (all four)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, sqlite3, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      # La matriz de arriba instala un demo por job, así que nunca prueba que dos
+      # demos convivan en el mismo árbol y la misma base. Este job instala los
+      # cuatro: es el escenario en el que las fichas de la portada y los conteos
+      # de módulos se rompían cuando no quedaba ningún demo sin instalar.
+      - name: Install every demo
+        run: |
+          composer demo:tasks:install
+          composer demo:contacts:install
+          composer demo:notes:install
+          composer demo:invoices:install
+
+      - name: PHPStan with every demo
+        run: composer phpstan
+
+      - name: Test with every demo
+        run: composer test
+
+      - name: Remove every demo
+        run: |
+          composer demo:invoices:remove
+          composer demo:notes:remove
+          composer demo:contacts:remove
+          composer demo:tasks:remove
+
+      - name: Assert no demo residue
+        run: |
+          for path in routes/invoices.php routes/notes.php routes/contacts.php routes/tasks.php                       lang/es/invoices.php lang/es/notes.php app/Models/Invoice.php app/Models/Contact.php                       config/navigation/invoices.php resources/views/pages/invoices tests/Invoices; do
+            if [ -e "$path" ]; then
+              echo "Residuo del demo: $path"
+              exit 1
+            fi
+          done
+
+      - name: Test after removal
+        run: composer test
