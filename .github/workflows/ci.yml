@@ -78,6 +78,8 @@ jobs:
             files: "app/Models/Contact.php app/Http/Controllers/ContactController.php routes/contacts.php resources/views/pages/contacts database/migrations/contacts database/seeds/contacts tests/Contacts public/assets/css/contacts-tabulator.css public/assets/js/contacts-tabulator.js public/assets/vendor/tabulator config/navigation/contacts.php"
           - demo: notes
             files: "app/Models/Note.php app/Http/Controllers/NoteController.php routes/notes.php resources/views/pages/notes database/migrations/notes database/seeds/notes tests/Notes config/navigation/notes.php"
+          - demo: invoices
+            files: "app/Models/Invoice.php app/Models/InvoiceLine.php app/Http/Controllers/InvoiceController.php routes/invoices.php resources/views/pages/invoices database/migrations/invoices database/seeds/invoices tests/Invoices config/navigation/invoices.php"
 
     steps:
       - name: Checkout

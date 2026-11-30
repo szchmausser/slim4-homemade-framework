@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 // Instala o elimina un scaffold demo. Uso:
-//   php scripts/demo.php install [tasks|contacts|notes]
-//   php scripts/demo.php remove  [tasks|contacts|notes]
-// Comandos Composer: demo:tasks:install/remove, demo:contacts:install/remove y demo:notes:install/remove.
+//   php scripts/demo.php install [tasks|contacts|notes|invoices]
+//   php scripts/demo.php remove  [tasks|contacts|notes|invoices]
+// Comandos Composer: demo:tasks:install/remove, demo:contacts:install/remove,
+// demo:notes:install/remove y demo:invoices:install/remove.
 // demo:install/remove quedan como aliases compatibles de tasks.
 //
 // Cada demo vive en framework/scaffolds/<nombre>/ con la MISMA estructura
@@ -60,6 +61,13 @@ $demos = [
         'migrations' => 'database/migrations/notes',
         'seeder' => 'NoteSeeder',
     ],
+    // Dos tablas: la hija va PRIMERO porque `remove` las borra en este orden y
+    // con las FK encendidas borrar la factura dejaría líneas huérfanas.
+    'invoices' => [
+        'tables' => ['invoice_lines', 'invoices'],
+        'migrations' => 'database/migrations/invoices',
+        'seeder' => 'InvoiceSeeder',
+    ],
 ];
 
 $meta = $demos[$name] ?? null;
@@ -75,7 +83,7 @@ if (is_string($envDb) && $envDb !== '') {
 }
 
 if ($meta === null) {
-    fwrite(STDERR, "Demo desconocido: '{$name}'. Usa tasks, contacts o notes.\n");
+    fwrite(STDERR, "Demo desconocido: '{$name}'. Usa tasks, contacts, notes o invoices.\n");
     exit(1);
 }
 
@@ -85,7 +93,7 @@ if (!is_dir($scaffold)) {
 }
 
 if ($command !== 'install' && $command !== 'remove') {
-    fwrite(STDERR, "Uso: php scripts/demo.php install|remove [tasks|contacts|notes] [--force] [--no-db] [--no-files]\n");
+    fwrite(STDERR, "Uso: php scripts/demo.php install|remove [tasks|contacts|notes|invoices] [--force] [--no-db] [--no-files]\n");
     exit(1);
 }
 

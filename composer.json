@@ -78,6 +78,8 @@
         "demo:contacts:remove": "@php scripts/demo.php remove contacts",
         "demo:notes:install": "@php scripts/demo.php install notes",
         "demo:notes:remove": "@php scripts/demo.php remove notes",
+        "demo:invoices:install": "@php scripts/demo.php install invoices",
+        "demo:invoices:remove": "@php scripts/demo.php remove invoices",
         "verify": [
             "@lint",
             "@phpstan",
