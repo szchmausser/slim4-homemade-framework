@@ -173,4 +173,5 @@ Rama: `feat/invoices-demo`. Banda de migraciones: 930/931.
   borrado pasó de `btn-error` con etiqueta en el header a icono ghost con
   `aria-label`, el alta de línea se separó de la tabla con `border-t`, y
   `invoices.lines_count` formatea el número con `|num` (invariante de `Format`).
-  Gates: 362 tests / 6184 aserciones, PHPStan y lint verdes.
+  El conteo de líneas se fija con un test de 1.000 líneas (`Líneas: 1.000`, no `1000`).
+  Gates: 363 tests / 6185 aserciones, PHPStan y lint verdes.

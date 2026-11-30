@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Invoices\Http;
 
 use App\Models\Invoice;
+use Illuminate\Database\Capsule\Manager as Capsule;
 
 /**
  * Alta de facturas (S7): la válida crea y redirige, la incompleta y la repetida
@@ -87,5 +88,32 @@ final class InvoiceTest extends InvoicesTestCase
         self::assertStringContainsString('value="F-200"', $html, 'El rechazo repinta el número tipeado.');
         self::assertStringContainsString('value="Otro cliente"', $html);
         self::assertSame('Cliente original', Invoice::query()->firstOrFail()->client, 'La fila original no se toca.');
+    }
+    public function test_el_conteo_de_lineas_se_formatea_con_el_locale(): void
+    {
+        $invoice = self::createInvoice('F-500', 'Cliente con muchas líneas');
+
+        // Alta en bloque por tandas: mil filas en una sola sentencia superarían el
+        // límite de variables de SQLite en builds viejas.
+        for ($tanda = 0; $tanda < 10; $tanda++) {
+            $rows = [];
+            for ($i = 0; $i < 100; $i++) {
+                $rows[] = [
+                    'invoice_id'       => $invoice->id,
+                    'concept'          => 'Ítem',
+                    'qty'              => 1,
+                    'unit_price_cents' => 100,
+                    'created_at'       => date('Y-m-d H:i:s'),
+                    'updated_at'       => date('Y-m-d H:i:s'),
+                ];
+            }
+            Capsule::table('invoice_lines')->insert($rows);
+        }
+
+        self::assertStringContainsString(
+            'Líneas: 1.000',
+            self::page('/invoices'),
+            'El conteo se formatea con el separador del locale; crudo diría 1000.'
+        );
     }
 }
