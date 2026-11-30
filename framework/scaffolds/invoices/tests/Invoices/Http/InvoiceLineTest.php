@@ -9,9 +9,14 @@ use App\Models\InvoiceLine;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Alta de líneas de una factura (S8): la válida se guarda con el precio en
- * centavos enteros, y cada rechazo —cantidad fuera de rango o precio negativo—
- * da 422 con el mensaje de SU campo, sin escribir ninguna línea.
+ * Líneas de una factura: el alta (S8), el techo del total (S15) y el pie de la
+ * tabla.
+ *
+ * La línea válida se guarda con el precio en centavos enteros, y cada rechazo
+ * —cantidad fuera de rango, precio negativo o fuera de rango, total que pasa el
+ * techo— da 422 con el mensaje de SU campo, sin escribir ninguna línea. El pie de
+ * la tabla se compara contra la suma de los totales renderizados de cada fila, no
+ * contra el modelo.
  *
  * El rango vive en el controlador y no en `Validator` (sus `min`/`max` son
  * longitud de texto), así que el mensaje de rango sale del catálogo del demo y
@@ -113,7 +118,7 @@ final class InvoiceLineTest extends InvoicesTestCase
         self::assertSame(422, $response->getStatusCode());
         self::assertSame(0, InvoiceLine::query()->count());
         self::assertSame(
-            'El precio tiene que ser un número mayor o igual a 0.',
+            'El precio tiene que ser un número entre 0 y 999.999,99.',
             self::errorDeCampo($html, 'unit_price'),
             'El precio negativo lleva su propio mensaje de campo.'
         );
@@ -240,7 +245,7 @@ final class InvoiceLineTest extends InvoicesTestCase
 
         self::assertSame(
             3,
-            preg_match_all('#<td class="text-right font-medium">([^<]+)</td>#', $html, $filas),
+            preg_match_all('#id="invoice-line-total-\d+"[^>]*>([^<]+)<#', $html, $filas),
             'La tabla tiene que mostrar el total de cada una de las tres líneas.'
         );
 

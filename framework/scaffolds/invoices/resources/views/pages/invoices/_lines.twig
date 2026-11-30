@@ -36,7 +36,7 @@
                         <td>{{ line.concept }}</td>
                         <td class="text-right">{{ line.qty|num }}</td>
                         <td class="text-right">{{ (line.unit_price_cents / 100)|num(2) }}</td>
-                        <td class="text-right font-medium">{{ (line.lineTotalCents() / 100)|num(2) }}</td>
+                        <td id="invoice-line-total-{{ line.id }}" class="text-right font-medium">{{ (line.lineTotalCents() / 100)|num(2) }}</td>
                         <td class="text-right">
                             {# Borrar una línea confirma en diálogo: el POST de la
                                fila abriría un formulario de un solo botón sin
@@ -58,10 +58,10 @@
                 {% endfor %}
             </tbody>
             {# El total cierra la columna que lo produce: se lee como la suma de la
-               columna «{{ t('invoices.col_total') }}» y se puede verificar de un
-               vistazo. Cuando estaba arriba, junto al título, un lector sumaba la
-               columna de precios unitarios y le daba otro número: la línea con
-               cantidad 2 es la que rompe esa suma.
+               columna «Total de la línea» y se puede verificar de un vistazo. Cuando
+               estaba arriba, junto al título, un lector sumaba la columna de precios
+               unitarios y le daba otro número: la línea con cantidad 2 es la que
+               rompe esa suma.
 
                Se calcula en centavos enteros en el modelo y se divide sólo acá, al
                formatear; `|num(2)` pone el separador y los decimales del locale. #}
@@ -79,11 +79,15 @@
        `errors` viene del `Validator` y de los parsers de rango, y `form_values`
        conserva lo tipeado. `hx-post` con `hx-target` deja la región armada de
        nuevo; `method`/`action` son el camino sin JS (POST/Redirect/GET). #}
+    {# El `border-t` separa el alta de la tabla: sin él, el formulario comparte el
+       fondo y se lee como parte del pie. `hx-post` con `hx-target` deja la región
+       armada de nuevo; `method`/`action` son el camino sin JS
+       (POST/Redirect/GET). #}
     <form method="post" action="{{ url('/invoices/' ~ invoice.id ~ '/lines') }}"
           hx-post="{{ url('/invoices/' ~ invoice.id ~ '/lines') }}"
           hx-target="#invoice-lines"
           hx-swap="outerHTML"
-          class="grid gap-2 sm:grid-cols-4 sm:items-end"
+          class="grid gap-2 border-t border-base-300 pt-4 sm:grid-cols-4 sm:items-end"
           onsubmit="this.querySelector('[type=submit]').disabled = true">
         {% include 'components/form/csrf.twig' %}
 

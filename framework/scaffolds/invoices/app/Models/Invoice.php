@@ -65,10 +65,10 @@ class Invoice extends Model
      * para mostrar (`/ 100` y el filtro `|num`).
      *
      * La suma tampoco puede desbordar, y eso lo garantiza el alta de cada línea:
-     * el controlador rechaza la que pasaría `InvoiceController::MAX_TOTAL_CENTS`,
-     * un techo que cabe en `PHP_INT_MAX` de 32 bits. Si el techo se subiera sin
-     * mirar ese límite, esta suma devolvería float y el `: int` lanzaría
-     * TypeError en cada render del listado y del detalle.
+     * `InvoiceLine::wouldExceedInvoiceTotal()` rechaza la que pasaría el techo, que
+     * cabe en `PHP_INT_MAX` de 32 bits. Si el techo se subiera sin mirar ese
+     * límite, esta suma devolvería float y el `: int` lanzaría TypeError en cada
+     * render del listado y del detalle.
      */
     public function totalCents(): int
     {

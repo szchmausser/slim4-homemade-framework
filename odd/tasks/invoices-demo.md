@@ -42,7 +42,7 @@ Rama: `feat/invoices-demo`. Banda de migraciones: 930/931.
   mensaje. El 422 reabre el modal de alta con los errores por campo.
 - **S8** `POST /invoices/{id}/lines` valida `concept` (`required|max:160`), `qty`
   (`required|numeric`, además rango 1..999) y `unit_price` (`required|numeric`, además
-  >= 0; se interpreta crudo con `.` y se guarda como centavos). Cada fallo de rango o
+  entre 0 y 999.999,99; se interpreta crudo con `.` y se guarda como centavos). Cada fallo de rango o
   de formato produce su propio mensaje de campo en el 422; ninguna línea se escribe si
   algo falla.
 - **S9** Un `{id}` de factura inexistente en cualquier ruta del grupo responde 404. Una
@@ -76,8 +76,10 @@ Rama: `feat/invoices-demo`. Banda de migraciones: 930/931.
   `invoices.error_total` en el campo `unit_price` y no escribe fila; una línea que
   cabe se guarda y el detalle sigue renderizando. La comprobación no multiplica antes
   de acotar: en PHP de 32 bits `999 × 99.999.999` sale del entero y se vuelve float,
-  y `lineTotalCents()`/`totalCents()` declaran `: int`. El techo se decide con
-  división entera y con la suma contra el total ya guardado.
+  y `lineTotalCents()`/`totalCents()` declaran `: int`. El techo y su comparación
+  viven en `InvoiceLine` (`MAX_TOTAL_CENTS` y `wouldExceedInvoiceTotal()`), porque
+  el alta del controlador no es la única puerta de escritura; la comparación se
+  decide con división entera y con la suma contra el total ya guardado.
 
 ## Tasks
 
@@ -161,4 +163,14 @@ Rama: `feat/invoices-demo`. Banda de migraciones: 930/931.
   se pinta siempre (sin líneas, el cuerpo lleva una fila que ocupa las columnas) y
   dos tests atan el pie a la suma de los totales **renderizados** de cada fila, no a
   `Invoice::totalCents()`.
-
+- **L9** Pasada de revisión de código y visual con el feedback del usuario. Código:
+  una sola constante de techo en el modelo (se eliminó la duplicada `MAX_CENTS`, y
+  el mensaje del precio pasó a decir el rango real), la regla del total se movió de
+  controlador a `InvoiceLine::wouldExceedInvoiceTotal()`, el test del pie se ata a
+  `id="invoice-line-total-<id>"` y no a una clase CSS, y se agregó
+  `InvoiceEagerLoadingTest` que cuenta consultas a `invoice_lines` con 2 y con 8
+  facturas para fijar S6. Visual (ego-browser, 1280 px, tema oscuro y claro): el
+  borrado pasó de `btn-error` con etiqueta en el header a icono ghost con
+  `aria-label`, el alta de línea se separó de la tabla con `border-t`, y
+  `invoices.lines_count` formatea el número con `|num` (invariante de `Format`).
+  Gates: 362 tests / 6184 aserciones, PHPStan y lint verdes.

@@ -31,7 +31,38 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class InvoiceLine extends Model
 {
+    /**
+     * Tope del total de una factura: 999.999,99 unidades.
+     *
+     * Vive acá y no en el controlador porque es una propiedad del par
+     * factura/línea, y hay dos puertas de entrada a la misma invariante: el alta
+     * del controlador y cualquier escritura por el modelo. En PHP de 32 bits
+     * `PHP_INT_MAX` es 2.147.483.647; con este techo la suma se mantiene abajo y
+     * `Invoice::totalCents()` puede declarar `: int` sin lanzar TypeError.
+     */
+    public const MAX_TOTAL_CENTS = 99_999_999;
+
     protected $fillable = ['concept', 'qty', 'unit_price_cents'];
+
+    /**
+     * ¿La línea nueva haría que el total de la factura pase el techo?
+     *
+     * No multiplica a ciegas: en PHP de 32 bits `999 × 99_999_999` ya no cabe en
+     * un int y el producto se volvería float. Primero pregunta cuántas unidades de
+     * precio entran en el techo (división entera) y sólo después multiplica, con el
+     * resultado ya garantizado dentro del rango.
+     *
+     * `$currentTotalCents` sale de `Invoice::totalCents()`, que suma líneas que
+     * pasaron por esta misma comprobación.
+     */
+    public static function wouldExceedInvoiceTotal(int $qty, int $unitPriceCents, int $currentTotalCents): bool
+    {
+        if ($unitPriceCents > 0 && $qty > intdiv(self::MAX_TOTAL_CENTS, $unitPriceCents)) {
+            return true;
+        }
+
+        return $qty * $unitPriceCents > self::MAX_TOTAL_CENTS - $currentTotalCents;
+    }
 
     /**
      * La factura a la que pertenece la línea.
@@ -46,11 +77,11 @@ class InvoiceLine extends Model
     /**
      * Total de la línea en centavos, sin salir de los enteros.
      *
-     * Es el único lugar del demo que multiplica, y no puede desbordar: el
-     * controlador rechaza la línea cuya suma pasaría
-     * `InvoiceController::MAX_TOTAL_CENTS`, que está por debajo de `PHP_INT_MAX`
-     * también en PHP de 32 bits. Sin ese techo, `999 × 25.000,00` daría
-     * 2.497.500.000 y el producto se volvería float antes de llegar al `: int`.
+     * Es el único lugar del demo que multiplica, y no puede desbordar: el alta
+     * rechaza la línea que pasaría `self::MAX_TOTAL_CENTS` (ver
+     * `wouldExceedInvoiceTotal()`), un techo que cabe en `PHP_INT_MAX` también en
+     * PHP de 32 bits. Sin ese techo, `999 × 25.000,00` daría 2.497.500.000 y el
+     * producto se volvería float antes de llegar al `: int`.
      */
     public function lineTotalCents(): int
     {

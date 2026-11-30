@@ -75,12 +75,13 @@ return [
 
     // Borrado del padre.
     'invoices.delete_title'    => 'Borrar factura',
+    'invoices.delete_aria'     => 'Borrar la factura %number%',
     'invoices.delete_question' => '¿Borrar la factura «%number%» y todas sus líneas? No se puede deshacer.',
     'invoices.delete_confirm'  => 'Borrar factura',
 
     // Errores de campo que no produce el `Validator` genérico.
     'invoices.error_number_taken' => 'Ese número de factura ya existe.',
     'invoices.error_qty'          => 'La cantidad tiene que ser un número entero entre 1 y 999.',
-    'invoices.error_price'        => 'El precio tiene que ser un número mayor o igual a 0.',
+    'invoices.error_price'        => 'El precio tiene que ser un número entre 0 y 999.999,99.',
     'invoices.error_total'        => 'El total de la factura no puede pasar de 999.999,99: esta línea lo dejaría por encima.',
 ];

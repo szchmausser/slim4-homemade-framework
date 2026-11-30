@@ -71,12 +71,13 @@ return [
 
     // Parent delete.
     'invoices.delete_title'    => 'Delete invoice',
+    'invoices.delete_aria'     => 'Delete invoice %number%',
     'invoices.delete_question' => 'Delete invoice “%number%” and all its lines? This cannot be undone.',
     'invoices.delete_confirm'  => 'Delete invoice',
 
     // Field errors the generic Validator does not produce.
     'invoices.error_number_taken' => 'That invoice number already exists.',
     'invoices.error_qty'          => 'Quantity must be a whole number between 1 and 999.',
-    'invoices.error_price'        => 'Price must be a number greater than or equal to 0.',
+    'invoices.error_price'        => 'Price must be a number between 0 and 999,999.99.',
     'invoices.error_total'        => 'The invoice total cannot exceed 999,999.99: this line would push it over.',
 ];

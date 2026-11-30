@@ -33,10 +33,16 @@
                                 icon: 'arrow-left',
                                 href: url('/invoices')
                             } only %}
+                            {# Borrar es un icono, no un botón rojo: en el resto del cromo
+                               las acciones destructivas viven al nivel de la fila, y un
+                               `btn-error` con etiqueta en el header pesaba más que la
+                               acción propia de la página. El diálogo de confirmación
+                               sigue siendo el mismo. #}
                             {% include 'components/ui/button.twig' with {
-                                label: t('invoices.delete_confirm'),
-                                variant: 'error',
+                                label: '',
+                                variant: 'ghost',
                                 icon: 'trash',
+                                aria_label: t('invoices.delete_aria', {'%number%': invoice.number}),
                                 data_modal_open: 'invoice-delete'
                             } only %}
                         {% endblock %}
