@@ -145,13 +145,19 @@ mi-app/
 │       │   ├── resources/views/pages/notes/
 │       │   ├── routes/notes.php
 │       │   └── tests/Notes/
-│       └── contacts/               # demo Tabulator: composer demo:contacts:install
+│       ├── contacts/               # demo Tabulator: composer demo:contacts:install
+│       │   ├── app/{Models,Http/Controllers}/
+│       │   ├── database/{migrations,seeds}/contacts/
+│       │   ├── public/assets/{vendor/tabulator,css,js}/
+│       │   ├── resources/views/pages/contacts/
+│       │   ├── routes/contacts.php
+│       │   └── tests/Contacts/
+│       └── invoices/               # demo padre/hijo: composer demo:invoices:install
 │           ├── app/{Models,Http/Controllers}/
-│           ├── database/{migrations,seeds}/contacts/
-│           ├── public/assets/{vendor/tabulator,css,js}/
-│           ├── resources/views/pages/contacts/
-│           ├── routes/contacts.php
-│           └── tests/Contacts/
+│           ├── database/{migrations,seeds}/invoices/
+│           ├── resources/views/pages/invoices/
+│           ├── routes/invoices.php
+│           └── tests/Invoices/
 ├── app/
 │   ├── Http/
 │   │   ├── Controllers/
@@ -221,7 +227,7 @@ mi-app/
 
 El demo de tareas no vive en `app/` por defecto: está en `framework/scaffolds/tasks/` y `composer demo:tasks:install` lo copia a `app/Models/Task.php`, `app/Http/Controllers/TaskController.php`, `resources/views/pages/tasks/`, `database/{migrations,seeds}/tasks/`, `tests/Tasks/`, `routes/tasks.php`, `config/navigation/tasks.php` (la entrada del módulo en el menú) y `lang/{es,en}/tasks.php` (sus claves de traducción). Sin ese comando, la app base queda limpia. El layout es plano, el mismo del tutorial: el demo no crea un namespace `App\Tasks`; lo único que agrupa por demo es la migración, en `database/migrations/tasks/`, para reservar la banda 900.
 
-Hay tres demos (`tasks`, `contacts` y `notes`); el segundo, `contacts`, trae un CRUD de contactos y listado **Tabulator 6.7.1** vendorizado con SRI. El seed genera 100 contactos y la tabla filtra, pagina y ordena en el servidor (`filterMode`, `paginationMode` y `sortMode` en `'remote'` dentro de `contacts-tabulator.js`, con los filtros de cabecera nativos de la librería: 10 filas por defecto, selector 5/10/25/50/100). Se instala con `composer demo:contacts:install` y se quita con `composer demo:contacts:remove`; el instalador genérico vive en `scripts/demo.php` y resuelve el scaffold por nombre.
+Hay cuatro demos (`tasks`, `contacts`, `notes` e `invoices`); el segundo, `contacts`, trae un CRUD de contactos y listado **Tabulator 6.7.1** vendorizado con SRI. El seed genera 100 contactos y la tabla filtra, pagina y ordena en el servidor (`filterMode`, `paginationMode` y `sortMode` en `'remote'` dentro de `contacts-tabulator.js`, con los filtros de cabecera nativos de la librería: 10 filas por defecto, selector 5/10/25/50/100). Se instala con `composer demo:contacts:install` y se quita con `composer demo:contacts:remove`. El cuarto, `invoices`, es el único con relación uno-a-muchos: `invoices` e `invoice_lines` con FK `ON DELETE CASCADE`, ruta anidada `/invoices/{id}/lines` y totales sumados en centavos enteros; se instala con `composer demo:invoices:install` y se quita con `composer demo:invoices:remove`. El instalador genérico vive en `scripts/demo.php` y resuelve el scaffold por nombre.
 
 ## 4. Dependencias del backend
 
@@ -3062,7 +3068,7 @@ vendor/bin/phinx create CreateRememberTokensTable
 >    database/migrations/001_create_users_table.php
 > ```
 >
-> La app numera sin huecos desde `001`: hoy `001_create_users_table.php` hasta `005_add_rotated_at_to_remember_tokens.php`. Los demos viven en bandas reservadas desde `900` (`tasks` 900-909, `notes` 910-919, `contacts` 920-929), así que el crecimiento de la app nunca abre un hueco en `ls database/migrations/`. En este proyecto el renombrado no es manual: `composer make:migration <Nombre>` genera el archivo ya numerado con el siguiente libre, así que no elijas el número a mano.
+> La app numera sin huecos desde `001`: hoy `001_create_users_table.php` hasta `005_add_rotated_at_to_remember_tokens.php`. Los demos viven en bandas reservadas desde `900` (`tasks` 900-909, `notes` 910-919, `contacts` 920-929, `invoices` 930-939), así que el crecimiento de la app nunca abre un hueco en `ls database/migrations/`. En este proyecto el renombrado no es manual: `composer make:migration <Nombre>` genera el archivo ya numerado con el siguiente libre, así que no elijas el número a mano.
 
 `database/migrations/001_create_users_table.php`:
 
@@ -4487,7 +4493,7 @@ vuelta.
 
 ### 15.3.2 Qué superficies están externalizadas (y cuáles no)
 
-Esta es la foto exacta después de externalizar los tres demos, el JS de contacts y las etiquetas de navegación. No es un plan: es lo que hay hoy en los catálogos base (`lang/es.php` y `lang/en.php`, 117 claves cada uno, con las mismas claves en el mismo orden) y en los catálogos que cada demo trae en su scaffold (120 claves por idioma: `tasks` 38, `contacts` 50, `notes` 32).
+Esta es la foto exacta después de externalizar el texto de los demos, el JS de contacts y las etiquetas de navegación. No es un plan: es lo que hay hoy en los catálogos base (`lang/es.php` y `lang/en.php`, 117 claves cada uno, con las mismas claves en el mismo orden) y en los catálogos que cada demo trae en su scaffold (170 claves por idioma: `tasks` 38, `contacts` 50, `notes` 32, `invoices` 50).
 
 | Superficie | Dónde | Claves |
 |---|---|---|
@@ -4501,15 +4507,16 @@ Esta es la foto exacta después de externalizar los tres demos, el JS de contact
 | Mensajes del validador | `framework/Validation/Validator.php` | `validation.*` |
 | Página de error con locale | `config/middleware.php` + `pages/errors/**` | `error.title`, `error.badge`, `error.*` |
 | Etiquetas de navegación y migas | `config/container.php`, `config/navigation/*.php`, `routes/web.php`, `layouts/parts/sidebar.twig` | `nav.home` en el base; `nav.<demo>` viaja con cada demo |
-| Metadatos de los módulos | `framework/scaffolds/*/config/navigation/*.php` + `pages/home.twig` | `tasks.summary`/`why`, `contacts.summary`/`why`, `notes.summary`/`why`, en el catálogo de cada demo |
+| Metadatos de los módulos | `framework/scaffolds/*/config/navigation/*.php` + `pages/home.twig` | `tasks.summary`/`why`, `contacts.summary`/`why`, `notes.summary`/`why`, `invoices.summary`/`why`, en el catálogo de cada demo |
 | Demo Tareas: vistas y flashes | `framework/scaffolds/tasks/**` | `tasks.*` + `nav.tasks` (38 claves, en `lang/<locale>/tasks.php`) |
 | Demo Contactos: vistas, flashes y textos del JS | `framework/scaffolds/contacts/**` | `contacts.*` + `nav.contacts` (50 claves, en `lang/<locale>/contacts.php`) |
 | Demo Notes: vistas y flashes | `framework/scaffolds/notes/**` | `notes.*` + `nav.notes` (32 claves, en `lang/<locale>/notes.php`) |
+| Demo Facturas: vistas y flashes | `framework/scaffolds/invoices/**` | `invoices.*` + `nav.invoices` (50 claves, en `lang/<locale>/invoices.php`) |
 | Puerta de login | `framework/Http/Middleware/RequireAuthMiddleware.php` | `auth.login_required` |
 
 **Cómo recibe sus textos un JS de demo.** `contacts-tabulator.js` no tiene una sola cadena de interfaz: `ContactController::tableStrings()` arma el diccionario del locale activo con `Trans::t()`, `pages/contacts/index.twig` lo publica en `data-strings` de un nodo oculto (`#contacts-table-i18n`) y el script hace `JSON.parse(...dataset.strings)`. El `data-*` no es casual: el parser decodifica las entidades del atributo, así que el JSON llega intacto y la vista no necesita `|raw` (un `<script type="application/json">` no decodifica nada y obligaría a abrirlo). Si falta el nodo, la tabla no se inicializa —misma regla que la URL del endpoint—: mejor ninguna tabla que una con nombres accesibles vacíos.
 
-**Los tres demos se traducen.** `notes` es la excepción que se corrigió: nació en inglés completo (L16 de `odd/tasks/demo-conventions.md`) y sus dos catálogos decían lo mismo, así que era el único demo que no cambiaba de idioma al cambiar el locale. L10 de `odd/tasks/i18n.md` revirtió esa decisión —la tomó el humano, no un efecto colateral del mecanismo— porque era la única pantalla que no respondía al selector y porque el tutorial, cuya entidad es `notes`, no podía reusar sus claves. Traducirlo fue una línea por clave en `framework/scaffolds/notes/lang/es/notes.php`: el vocabulario español sigue al tutorial («Agregar nota», «Borrar nota», «Nota creada.»), que es quien va a reusarlas, y el catálogo inglés del demo no cambió ni un carácter. Con el nombre del módulo pasa lo mismo: `nav.notes` dice «Notas» en español y «Notes» en inglés, así que el sidebar queda «Inicio · Tareas · Contactos · Notas» / «Home · Tasks · Contacts · Notes». No queda ningún texto de demo en un solo idioma, salvo las palabras que se escriben igual en los dos («Email», «#»).
+**Los cuatro demos se traducen.** `notes` es la excepción que se corrigió: nació en inglés completo (L16 de `odd/tasks/demo-conventions.md`) y sus dos catálogos decían lo mismo, así que era el único demo que no cambiaba de idioma al cambiar el locale. L10 de `odd/tasks/i18n.md` revirtió esa decisión —la tomó el humano, no un efecto colateral del mecanismo— porque era la única pantalla que no respondía al selector y porque el tutorial, cuya entidad es `notes`, no podía reusar sus claves. Traducirlo fue una línea por clave en `framework/scaffolds/notes/lang/es/notes.php`: el vocabulario español sigue al tutorial («Agregar nota», «Borrar nota», «Nota creada.»), que es quien va a reusarlas, y el catálogo inglés del demo no cambió ni un carácter. Con el nombre del módulo pasa lo mismo: `nav.notes` dice «Notas» en español y «Notes» en inglés, así que el sidebar queda «Inicio · Tareas · Contactos · Notas · Facturas» / «Home · Tasks · Contacts · Notes · Invoices». No queda ningún texto de demo en un solo idioma, salvo las palabras que se escriben igual en los dos («Email», «#»).
 
 **La miga raíz también sale del catálogo.** `Controller::breadcrumbs()`/`breadcrumbsFor()` (`framework/Http/Controller.php`) arman el primer crumb con `Trans::t('nav.home')` y `layouts/parts/topbar.twig` repite esa clave en su fallback de una sola miga. Acá va el TEXTO y no la clave: el header imprime `crumb.label` tal cual, y el controlador corre en cada petición con el locale ya resuelto. Es la contracara del menú: ver la nota siguiente.
 
@@ -4708,7 +4715,7 @@ final class Trans
 
 ## 16. Ejemplo funcional de punta a punta (lista de tareas con HTMX)
 
-> El demo es opcional. `composer demo:tasks:install` copia el scaffold de `framework/scaffolds/tasks/` a `app/Models/Task.php`, `app/Http/Controllers/TaskController.php`, `resources/views/pages/tasks/`, `database/{migrations,seeds}/tasks/`, `tests/Tasks/`, `routes/tasks.php`, `config/navigation/tasks.php` y `lang/{es,en}/tasks.php`, y además corre las migraciones y el `TaskSeeder`. `composer demo:tasks:remove` borra esos archivos y limpia la tabla `tasks` más sus filas de `phinxlog`. Flags (por Composer van **después de `--`**): `composer demo:tasks:install -- --force` reinstala sobre archivos existentes —antes los respalda en `storage/backups/`—, `--no-db` opera solo sobre archivos y `--no-files` solo sobre la DB. Lo instalado queda registrado en `storage/demo-state/<demo>.json` con el sha256 de cada archivo: comparar contra ese manifiesto distingue un archivo **desactualizado** (lo movió el scaffold y nadie lo editó: se pisa o se borra sin backup) de uno **editado** (el `remove` aborta y pide `composer demo:tasks:remove -- --force` o `--no-files`).
+> El demo es opcional. `composer demo:tasks:install` copia el scaffold de `framework/scaffolds/tasks/` a `app/Models/Task.php`, `app/Http/Controllers/TaskController.php`, `resources/views/pages/tasks/`, `database/{migrations,seeds}/tasks/`, `tests/Tasks/`, `routes/tasks.php`, `config/navigation/tasks.php` y `lang/{es,en}/tasks.php`, y además corre las migraciones y el `TaskSeeder`. `composer demo:tasks:remove` borra esos archivos y limpia la tabla `tasks` más sus filas de `phinxlog`. Flags (por Composer van **después de `--`**): `composer demo:tasks:install -- --force` reinstala sobre archivos existentes —antes los respalda en `storage/backups/`—, `--no-db` opera solo sobre archivos y `--no-files` solo sobre la DB. Lo instalado queda registrado en `storage/demo-state/<demo>.json` con el sha256 de cada archivo: comparar contra ese manifiesto distingue un archivo **desactualizado** (lo movió el scaffold y nadie lo editó: se pisa o se borra sin backup) de uno **editado** (el `remove` aborta y pide `composer demo:tasks:remove -- --force` o `--no-files`). El mismo instalador atiende `contacts`, `notes` e `invoices`: cambia el nombre que va después de `install`/`remove`.
 
 La raíz (`GET /`) renderiza `resources/views/pages/home.twig`, la página de presentación del stack. El formulario de altas vive en `framework/scaffolds/tasks/resources/views/pages/tasks/index.twig`.
 
@@ -8409,7 +8416,7 @@ En Termux el paquete `php` normalmente los trae adentro. **[t]** Comprueba con `
 Dos casos que el mensaje no cubre, a saber:
 
 1. **`DB_DATABASE` resolvió a un archivo distinto en cada comando** (cap. 11: `phinx.php`, el container y `composer db:backup` leen la misma variable, pero cada uno la resuelve al arrancar, así que un `.env` distinto, un export en la sesión o un `cd` que cambia el default relativo dan paths distintos). Si el demo dice `no such table: tasks` justo después de migrar, es esto: compara el path efectivo en los dos lados, o borra la variable (default relativo para todos).
-2. **`no such table: tasks` en un clon fresco** significa que el demo no está instalado: la base no incluye `tasks` por diseño. Ejecuta `composer demo:tasks:install` (copia, migra y siembra) o, si solo quieres las tablas base, `composer migrate`.
+2. **`no such table: tasks` en un clon fresco** significa que el demo no está instalado: la base no incluye `tasks` por diseño. Ejecuta `composer demo:tasks:install` (copia, migra y siembra) o, si solo quieres las tablas base, `composer migrate`. Lo mismo vale para `contacts`, `notes` e `invoices`: sus tablas no existen hasta instalar ese demo.
 
 ```bash
 ls -la database/                # ¿existe el archivo? ¿cuánto pesa?

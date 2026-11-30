@@ -3457,8 +3457,10 @@ confirmación, paginación y seis tests en verde.
 - El alta inválida no reabre el modal: falta pasar `open_create_modal`.
 - La paginación deja de funcionar después del primer guardado: el `div` del panel quedó fuera del parcial.
 
-**Qué no prueba**: que el patrón sirva para entidades con relaciones, permisos por fila o adjuntos.
-Eso es otra conversación, y necesita más piezas.
+**Qué no prueba**: permisos por fila o adjuntos (eso es otra conversación, y necesita más piezas). Las
+relaciones sí quedan cubiertas: `composer demo:invoices:install` instala el mismo patrón sobre una entidad
+padre con su hija (`invoices` + `invoice_lines`, FK con `ON DELETE CASCADE`, ruta anidada y total
+calculado en centavos).
 
 **Qué ganaste**: tienes el orden, los archivos y las piezas fijas, así que la segunda entidad es cuestión
 de reemplazar nombres y campos en vez de decidir de nuevo. Y tienes una salida cuando algo no encaja: la
@@ -3524,5 +3526,5 @@ en la del proyecto, con lo que se gana y lo que se evita. El HTML crudo, el `<di
 `confirm()` del navegador y los emojis sin nombre no son pasos en falso: son la razón por la que los
 componentes existen.
 
-Lo que queda pendiente y por qué: relaciones entre entidades (necesitan otra conversación), permisos
-por fila y adjuntos (más piezas), y despliegue (tiene su propio material).
+Lo que queda pendiente y por qué: permisos por fila y adjuntos (más piezas), y despliegue (tiene su
+propio material).

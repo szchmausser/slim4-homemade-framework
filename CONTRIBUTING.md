@@ -36,6 +36,9 @@ composer test
 composer demo:contacts:remove
 ```
 
+El ejemplo usa `contacts`; los otros demos son `tasks`, `notes` e `invoices`,
+siempre con el par `composer demo:<demo>:install` / `composer demo:<demo>:remove`.
+
 ## Invariantes
 
 - Sin paso de build, sin bundler y sin CDN en runtime.

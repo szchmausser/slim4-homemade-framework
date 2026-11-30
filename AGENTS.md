@@ -40,16 +40,16 @@ es infraestructura reusable; `framework/scaffolds/*` son demos copiables.
   el suyo en `framework/scaffolds/<demo>/lang/<locale>/<demo>.php`, que el
   instalador copia a `lang/<locale>/<demo>.php`: sus claves existen **sólo**
   mientras el demo está instalado, y una clave de demo (`tasks.*`, `contacts.*`,
-  `notes.*`, `nav.<demo>`) nunca se escribe en el catálogo base. Una clave nueva
-  va en los dos idiomas, y la paridad es/en se mantiene **por archivo**:
-  `lang/<locale>.php` contra `lang/<locale>.php` y cada catálogo de demo contra
-  su pareja. Los metadatos de cada módulo (`label`, `summary`, `why` en
-  `config/navigation/<demo>.php`) son CLAVES del catálogo de ese demo que se
+  `notes.*`, `invoices.*`, `nav.<demo>`) nunca se escribe en el catálogo base.
+  Una clave nueva va en los dos idiomas, y la paridad es/en se mantiene **por
+  archivo**: `lang/<locale>.php` contra `lang/<locale>.php` y cada catálogo de
+  demo contra su pareja. Los metadatos de cada módulo (`label`, `summary`, `why`
+  en `config/navigation/<demo>.php`) son CLAVES del catálogo de ese demo que se
   traducen al render, y un JS de scaffold no lleva texto visible: el servidor le
-  manda el diccionario (`data-*` con JSON). Los tres demos se traducen, nombre
-  del módulo incluido (`nav.tasks`/`nav.contacts`/`nav.notes` dicen
-  «Tareas»/«Contactos»/«Notas»): ningún demo deja su texto en un solo idioma,
-  salvo las palabras que se escriben igual en los dos («Email», «#»).
+  manda el diccionario (`data-*` con JSON). Los cuatro demos se traducen, nombre
+  del módulo incluido (`nav.tasks`/`nav.contacts`/`nav.notes`/`nav.invoices`
+  dicen «Tareas»/«Contactos»/«Notas»/«Facturas»): ningún demo deja su texto en un
+  solo idioma, salvo las palabras que se escriben igual en los dos («Email», «#»).
   Las fechas y cantidades visibles van por `Framework\I18n\Format` (o los filtros
   `|num`/`|localdate`), nunca por un patrón escrito en la vista, el controlador
   o el scaffold; los valores de formulario y las APIs quedan crudos (ISO y `.`).
@@ -88,12 +88,12 @@ es infraestructura reusable; `framework/scaffolds/*` son demos copiables.
 
 | Ruta | Qué es |
 |---|---|
-| `app/` | Código de la app: todas las entidades van planas en `app/Models` y `app/Http/Controllers`, que es lo que enseña el tutorial. Los demos siguen esa misma convención (`app/Models/Task.php`), así que instalar uno no crea un namespace `App\<Demo>`; su único agrupamiento es la migración en `database/migrations/<demo>/`, que reserva una banda de versiones (`tasks` 900, `notes` 910, `contacts` 920). |
+| `app/` | Código de la app: todas las entidades van planas en `app/Models` y `app/Http/Controllers`, que es lo que enseña el tutorial. Los demos siguen esa misma convención (`app/Models/Task.php`), así que instalar uno no crea un namespace `App\<Demo>`; su único agrupamiento es la migración en `database/migrations/<demo>/`, que reserva una banda de versiones (`tasks` 900, `notes` 910, `contacts` 920, `invoices` 930). |
 | `framework/Auth` | Sesión, remember-me, throttle, provider de usuarios. |
 | `framework/Http` | Controller base, CSRF, Flash, ListQuery, Pagination, Url, middlewares. |
 | `framework/Validation` | Validator propio (respect/validation). |
 | `framework/I18n` | Traductor (symfony/translation), extensión Twig con `t()`/`trans` y los filtros de formato `num`/`localdate`, `Trans::t()`, `Format` con `LocaleData` (fechas y cantidades por locale, ciclo horario global de 12 h por defecto) y resolutor del locale por request (`?lang=` > sesión > `Accept-Language` > `APP_LOCALE`). |
-| `framework/scaffolds/*` | Demos instalables (tasks, contacts, notes). |
+| `framework/scaffolds/*` | Demos instalables (tasks, contacts, notes, invoices). |
 | `routes/*.php` | Rutas por convención; `web.php` primero, el resto alfabético. |
 | `resources/views/` | Twig: layouts, componentes, partials. |
 | `lang/{es,en}.php` | Catálogo base del cromo y de la app (`clave => texto`); cada demo trae el suyo en `lang/<locale>/<demo>.php` y sólo existe instalado. |
@@ -126,6 +126,8 @@ composer demo:contacts:install
 composer demo:contacts:remove
 composer demo:notes:install
 composer demo:notes:remove
+composer demo:invoices:install
+composer demo:invoices:remove
 ```
 
 `composer verify` **no** instala demos: los tests de scaffold solo corren si el demo
