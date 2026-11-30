@@ -9,16 +9,16 @@ use Symfony\Contracts\Translation\LocaleAwareInterface;
 use Twig\Environment;
 
 /**
- * Cierre del multilingüe en el frontend: los tres demos, el JS de contacts y
- * las etiquetas de navegación.
+ * Cierre del multilingüe en el frontend: los demos instalables, el JS de contacts
+ * y las etiquetas de navegación.
  *
  * Qué fija acá, y por qué en la suite base:
  * - El catálogo español de los demos: el texto de cada superficie es el literal
  *   que se renderiza hoy. La referencia se lee del SCAFFOLD
  *   (`framework/scaffolds/<demo>/lang/es/<demo>.php`) y no del repo: el catálogo
  *   de un demo existe en `lang/<locale>/` sólo mientras el demo está instalado
- *   (S1-S2), y esta suite corre sin demos. Los tres demos se traducen Y SE
- *   TRADUCE SU NOMBRE: `notes` dejó de ser inglés en los dos catálogos (L10 de
+ *   (S1-S2), y esta suite corre sin demos. Los demos se traducen Y SE TRADUCE
+ *   SU NOMBRE: `notes` dejó de ser inglés en los dos catálogos (L10 de
  *   `odd/tasks/i18n.md`), así que su español es una traducción real, sus 30
  *   claves cambian con el locale como las de `tasks` y `contacts`, y su
  *   etiqueta de menú dice «Notas» donde `nav.tasks` dice «Tareas». Ya no hay
@@ -56,16 +56,18 @@ final class I18nDemosTest extends HttpTestCase
      * decisión porque era el único demo que no cambiaba de idioma y bloqueaba
      * reusar sus claves en el tutorial.
      *
-     * Tiene que cubrir TODO el namespace de `tasks.`, `contacts.`, `notes.` y
-     * `nav.`: una clave nueva que no entre acá deja su español sin protección.
+     * Tiene que cubrir TODO el namespace de `tasks.`, `contacts.`, `notes.`,
+     * `invoices.` y `nav.`: una clave nueva que no entre acá deja su español sin
+     * protección.
      */
     private const ESPANOL_DEMOS = [
-        // Etiquetas de navegación: el ítem fijo del contenedor, los tres demos
+        // Etiquetas de navegación: el ítem fijo del contenedor, los demos
         // instalables y la miga de la portada.
         'nav.home'     => 'Inicio',
         'nav.tasks'    => 'Tareas',
         'nav.contacts' => 'Contactos',
         'nav.notes'    => 'Notas',
+        'nav.invoices' => 'Facturas',
 
         // Demo Tareas: pantalla, fila, estado, modal y flashes.
         'tasks.title'           => 'Tareas',
@@ -195,6 +197,58 @@ final class I18nDemosTest extends HttpTestCase
         'notes.sort_created'       => 'Creada',
         'notes.clear'              => 'Limpiar',
         'notes.clear_aria'         => 'Limpiar búsqueda y filtros',
+
+        // Demo Facturas: el padre, sus líneas y los avisos de campo que no
+        // produce el `Validator` genérico.
+        'invoices.title'                => 'Facturas',
+        'invoices.subtitle'             => 'Facturas con sus líneas, total en centavos y borrado en cascada.',
+        'invoices.add'                  => 'Nueva factura',
+        'invoices.list_heading'         => 'Todas las facturas',
+        'invoices.create_title'         => 'Nueva factura',
+        'invoices.create_subtitle'      => 'El número no se repite; el cliente es obligatorio.',
+        'invoices.create_submit'        => 'Crear factura',
+        'invoices.empty'                => 'No hay facturas todavía.',
+        'invoices.created'              => 'Factura creada.',
+        'invoices.deleted'              => 'Factura eliminada.',
+        'invoices.cancel'               => 'Cancelar',
+        'invoices.summary'              => 'Relación uno a muchos: la factura y sus líneas, con clave foránea, borrado en cascada y total calculado en enteros.',
+        'invoices.why'                  => 'Es el patrón del tutorial con una entidad hija: mira cómo se arma la ruta anidada, cómo se carga la relación sin una consulta por fila y cómo el total se suma en centavos.',
+        'invoices.field_number'         => 'Número',
+        'invoices.field_client'         => 'Cliente',
+        'invoices.detail_subtitle'      => 'Cliente: %client%',
+        'invoices.back'                 => 'Volver a facturas',
+        'invoices.open_aria'            => 'Abrir la factura %number%',
+        'invoices.search'               => 'Buscar',
+        'invoices.search_placeholder'   => 'Buscar por número o cliente',
+        'invoices.sort_label'           => 'Ordenar por',
+        'invoices.sort_number'          => 'Número',
+        'invoices.sort_client'          => 'Cliente',
+        'invoices.sort_created'         => 'Creada',
+        'invoices.clear'                => 'Limpiar',
+        'invoices.clear_aria'           => 'Limpiar búsqueda y orden',
+        'invoices.lines_count'          => 'Líneas: %count%',
+        'invoices.lines_heading'        => 'Líneas',
+        'invoices.lines_empty'          => 'Esta factura no tiene líneas.',
+        'invoices.total'                => 'Total',
+        'invoices.col_total'            => 'Total de la línea',
+        'invoices.actions'              => 'Acciones',
+        'invoices.add_line'             => 'Agregar línea',
+        'invoices.field_concept'        => 'Concepto',
+        'invoices.field_qty'            => 'Cantidad',
+        'invoices.field_unit_price'     => 'Precio unitario',
+        'invoices.price_placeholder'    => '0.00',
+        'invoices.line_created'         => 'Línea agregada.',
+        'invoices.line_deleted'         => 'Línea eliminada.',
+        'invoices.line_delete_aria'     => 'Borrar la línea %concept%',
+        'invoices.line_delete_title'    => 'Borrar línea',
+        'invoices.line_delete_question' => '¿Borrar «%concept%»? No se puede deshacer.',
+        'invoices.line_delete_confirm'  => 'Borrar línea',
+        'invoices.delete_title'         => 'Borrar factura',
+        'invoices.delete_question'      => '¿Borrar la factura «%number%» y todas sus líneas? No se puede deshacer.',
+        'invoices.delete_confirm'       => 'Borrar factura',
+        'invoices.error_number_taken'   => 'Ese número de factura ya existe.',
+        'invoices.error_qty'            => 'La cantidad tiene que ser un número entero entre 1 y 999.',
+        'invoices.error_price'          => 'El precio tiene que ser un número mayor o igual a 0.',
     ];
 
     /**
@@ -238,6 +292,27 @@ final class I18nDemosTest extends HttpTestCase
         'notes.why',
         'notes.clear',
         'notes.clear_aria',
+        'nav.invoices',
+        'invoices.title',
+        'invoices.add',
+        'invoices.empty',
+        'invoices.created',
+        'invoices.deleted',
+        'invoices.summary',
+        'invoices.why',
+        'invoices.search',
+        'invoices.search_placeholder',
+        'invoices.sort_label',
+        'invoices.sort_created',
+        'invoices.clear',
+        'invoices.clear_aria',
+        'invoices.detail_subtitle',
+        'invoices.lines_empty',
+        'invoices.line_created',
+        'invoices.line_deleted',
+        'invoices.error_number_taken',
+        'invoices.error_qty',
+        'invoices.error_price',
     ];
 
     /**
@@ -263,9 +338,14 @@ final class I18nDemosTest extends HttpTestCase
     }
 
     /**
-     * Metadatos de los tres módulos, leídos del scaffold (existan o no como
-     * demo instalado): la portada los lista igual, así que la ficha se traduce
+     * Metadatos de los módulos, leídos del scaffold (existan o no como demo
+     * instalado): la portada los lista igual, así que la ficha se traduce
      * también sin instalar nada.
+     *
+     * La lista se deriva de los scaffolds del repo y no de un número fijo: cada
+     * demo declara su ficha en `config/navigation/<demo>.php`, y un demo nuevo sin
+     * metadatos deja su ficha sin traducir. Así el caso no se rompe por agregar
+     * un demo y sigue exigiendo que todos lo declaren.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -280,7 +360,18 @@ final class I18nDemosTest extends HttpTestCase
             $modules[basename($file, '.php')] = $meta;
         }
 
-        self::assertCount(3, $modules, 'Se esperaban los metadatos de tasks, contacts y notes.');
+        $scaffolds = array_values(array_map(
+            'basename',
+            glob(self::SCAFFOLDS . '/*', GLOB_ONLYDIR) ?: []
+        ));
+        sort($scaffolds);
+        ksort($modules);
+
+        self::assertSame(
+            $scaffolds,
+            array_keys($modules),
+            'Cada scaffold declara su ficha de navegación en config/navigation/<demo>.php.'
+        );
 
         return $modules;
     }
@@ -308,7 +399,7 @@ final class I18nDemosTest extends HttpTestCase
     }
 
     /**
-     * Claves que aportan los tres scaffolds para un idioma.
+     * Claves que aportan los scaffolds para un idioma.
      *
      * @return array<string, string>
      */
@@ -328,9 +419,9 @@ final class I18nDemosTest extends HttpTestCase
     /**
      * Catálogo de referencia de un idioma: el base del shell más el de cada demo.
      *
-     * Es lo que resolvería el traductor con los tres demos instalados, armado
-     * desde los archivos y no desde el repo instalado, para que el test no
-     * dependa de qué demos están puestos.
+     * Es lo que resolvería el traductor con los demos instalados, armado desde
+     * los archivos y no desde el repo instalado, para que el test no dependa de
+     * qué demos están puestos.
      *
      * @return array<string, string>
      */
@@ -379,7 +470,7 @@ final class I18nDemosTest extends HttpTestCase
 
             $deDemos = array_values(array_filter(
                 array_map('strval', array_keys($base)),
-                static fn (string $clave): bool => preg_match('/^(tasks|contacts|notes|nav\.(tasks|contacts|notes))\.?/', $clave) === 1
+                static fn (string $clave): bool => preg_match('/^(tasks|contacts|notes|invoices|nav\.(tasks|contacts|notes|invoices))\.?/', $clave) === 1
             ));
 
             self::assertSame(
@@ -521,7 +612,7 @@ final class I18nDemosTest extends HttpTestCase
      * El sidebar traduce las etiquetas de la navegación al render.
      *
      * Se renderiza el menú REAL del contenedor (`navigation_items`) y no uno
-     * armado acá: con los tres demos instalados tiene las cuatro entradas; sin
+     * armado acá: con los demos instalados tiene una entrada por demo; sin
      * demos, sólo Inicio. La clave de un demo existe sólo mientras el demo está
      * instalado (S1-S2), así que su etiqueta se exige únicamente cuando la
      * entrada está en el menú; cada scaffold fija la suya en sus propios tests.
@@ -564,7 +655,7 @@ final class I18nDemosTest extends HttpTestCase
 
         $enMenu = array_column($navigation, 'label');
 
-        foreach (['nav.tasks' => ['Tareas', 'Tasks'], 'nav.contacts' => ['Contactos', 'Contacts'], 'nav.notes' => ['Notas', 'Notes']] as $clave => [$textoEs, $textoEn]) {
+        foreach (['nav.tasks' => ['Tareas', 'Tasks'], 'nav.contacts' => ['Contactos', 'Contacts'], 'nav.notes' => ['Notas', 'Notes'], 'nav.invoices' => ['Facturas', 'Invoices']] as $clave => [$textoEs, $textoEn]) {
             if (!in_array($clave, $enMenu, true)) {
                 continue;
             }
@@ -667,13 +758,13 @@ final class I18nDemosTest extends HttpTestCase
     }
 
     /**
-     * S5: sin demos instalados, las TRES fichas de la portada salen del catálogo
+     * S5: sin demos instalados, las fichas de la portada salen del catálogo
      * base (`home.demo_available` + el comando de instalación), sin una sola
      * clave de demo.
      *
      * Es el estado de un clon limpio. Si el caso corre con algún demo instalado,
      * exige lo mismo para las fichas que faltan —nunca queda vacío— y reserva la
-     * cuenta de «las tres» para cuando no hay ninguna.
+     * cuenta de «todas» para cuando no hay ninguna.
      */
     public function test_la_portada_muestra_las_fichas_sin_instalar_con_el_catalogo_base(): void
     {
@@ -699,14 +790,14 @@ final class I18nDemosTest extends HttpTestCase
             self::assertStringNotContainsString($meta['why'], $es, "La clave `{$meta['why']}` salió cruda en la portada.");
         }
 
-        self::assertNotSame([], $sinInstalar, 'Los tres demos están instalados: no hay ficha «no instalado» que revisar.');
+        self::assertNotSame([], $sinInstalar, 'Todos los demos están instalados: no hay ficha «no instalado» que revisar.');
         self::assertStringNotContainsString('home.demo_available', $es, 'La clave salió cruda: no se está traduciendo.');
 
-        if (count($sinInstalar) === 3) {
+        if (count($sinInstalar) === count(self::modules())) {
             self::assertSame(
-                3,
+                count($sinInstalar),
                 substr_count($es, ': no instalado'),
-                'Sin demos, la portada tiene que mostrar las tres fichas en estado «no instalado».'
+                'Sin demos, la portada tiene que mostrar todas las fichas en estado «no instalado».'
             );
             self::assertStringNotContainsString('Demo de ', $es, 'Sin demos no hay ninguna ficha en estado instalado.');
         }

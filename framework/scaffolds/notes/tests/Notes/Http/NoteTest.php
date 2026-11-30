@@ -244,16 +244,30 @@ final class NoteTest extends HttpTestCase
     {
         $html = (string) self::app()->handle(self::request('GET', '/'))->getBody();
 
-        // La portada lista los tres módulos, pero sólo el instalado trae la
-        // ficha completa de su catálogo: los otros dos se anuncian con
-        // `home.demo_available` del catálogo base, porque las claves de demo
+        // La portada lista un módulo por scaffold del repo, pero sólo el
+        // instalado trae la ficha completa de su catálogo: los demás se anuncian
+        // con `home.demo_available` del catálogo base, porque las claves de demo
         // (`nav.<demo>`, `summary`, `why`) existen sólo con el demo instalado.
-        self::assertSame(1, substr_count($html, 'Demo de '), 'Sólo el demo instalado trae ficha completa.');
+        //
+        // El total de fichas se deriva del propio render —cada tarjeta imprime
+        // exactamente un `composer demo:<demo>:` (instalar o desinstalar)— y no
+        // de un número fijo: sumar un demo al repo no tiene que romper este caso,
+        // y la relación instalado/no instalado se sigue midiendo entera.
+        $modulos = substr_count($html, 'composer demo:');
+        $instalados = substr_count($html, 'Demo de ');
+
+        self::assertGreaterThan(1, $modulos, 'La portada tiene que listar más de un módulo.');
+        self::assertSame(1, $instalados, 'Sólo el demo instalado trae ficha completa.');
         self::assertStringContainsString('Demo de notas', $html);
         self::assertStringContainsString('composer demo:notes:remove', $html, 'Instalado: ofrece desinstalar.');
-        self::assertSame(2, substr_count($html, ': no instalado'), 'Los otros dos módulos se anuncian como no instalados.');
+        self::assertSame(
+            $modulos - $instalados,
+            substr_count($html, ': no instalado'),
+            'Cada módulo sin instalar se anuncia como «no instalado».'
+        );
         self::assertStringContainsString('composer demo:tasks:install', $html);
         self::assertStringContainsString('composer demo:contacts:install', $html);
+        self::assertStringContainsString('composer demo:invoices:install', $html);
     }
 
     public function test_el_menu_muestra_la_entrada_de_notas_y_la_marca_activa(): void
